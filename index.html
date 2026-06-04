@@ -3,616 +3,718 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🦫 Capybara Explorer!</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<title>Capybara Explorer</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-body{
-  font-family:'Nunito',sans-serif;
-  background:#FFF9F0;
-  color:#2D1B00;
-  overflow-x:hidden;
-}
+  body {
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+    overflow: hidden;
+  }
 
-/* ── NAV ── */
-nav{
-  position:sticky;top:0;z-index:100;
-  background:#5C3D1E;
-  padding:10px 20px;
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-  box-shadow:0 3px 12px rgba(0,0,0,.3);
-}
-.nav-logo{font-size:1.7rem;margin-right:4px;display:inline-block;animation:floatY 3s ease-in-out infinite}
-nav a{color:#FFD166;text-decoration:none;font-weight:800;font-size:.9rem;padding:5px 12px;border-radius:20px;transition:background .2s}
-nav a:hover{background:rgba(255,209,102,.2)}
+  #game-container {
+    position: relative;
+    width: 700px;
+    height: 480px;
+    border: 3px solid #4a9e6b;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(74,158,107,0.4);
+  }
 
-/* ── HERO ── */
-header#home{
-  position:relative;
-  min-height:100vh;
-  background:linear-gradient(180deg,#7BC8E8 0%,#ADE0F7 36%,#71C135 36%,#57A028 50%,#8B7355 50%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:80px 20px 160px;overflow:hidden;
-}
+  /* ── SCREENS ── */
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.active { display: block; }
 
-/* clouds */
-.cloud{position:absolute;background:#fff;border-radius:50px}
-.cloud::before{content:'';position:absolute;background:#fff;border-radius:50%}
-.cloud1{width:130px;height:42px;top:9%;left:7%;animation:drift 22s ease-in-out infinite}
-.cloud1::before{width:65px;height:65px;top:-33px;left:18px}
-.cloud2{width:95px;height:33px;top:16%;right:10%;animation:drift 28s ease-in-out infinite reverse}
-.cloud2::before{width:48px;height:48px;top:-24px;left:14px}
-.cloud3{width:115px;height:38px;top:7%;left:44%;animation:drift 19s ease-in-out infinite;animation-delay:4s}
-.cloud3::before{width:58px;height:58px;top:-29px;left:16px}
+  /* ── TITLE SCREEN ── */
+  #screen-title {
+    background: linear-gradient(160deg, #2d5a27 0%, #1a3a1a 60%, #0d2010 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+  }
+  #screen-title h1 { color: #a8e063; font-size: 2.8em; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+  #screen-title p  { color: #c8e6a0; font-size: 1.1em; }
+  #screen-title .capy-big { font-size: 5em; animation: bob 1.5s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .btn {
+    padding: 12px 32px; border: none; border-radius: 25px; cursor: pointer;
+    font-size: 1.1em; font-weight: bold; transition: transform .15s, box-shadow .15s;
+    background: #4a9e6b; color: white; box-shadow: 0 4px 15px rgba(74,158,107,0.5);
+  }
+  .btn:hover { transform: scale(1.07); box-shadow: 0 6px 20px rgba(74,158,107,0.7); }
+  .btn.secondary { background: #2d5a27; font-size: .95em; padding: 9px 24px; }
 
-.sun{position:absolute;top:6%;right:6%;width:68px;height:68px;background:#FFD166;border-radius:50%;box-shadow:0 0 35px #FFD166,0 0 70px rgba(255,209,102,.4);animation:sunPulse 4s ease-in-out infinite}
+  /* ── HUB WORLD ── */
+  #screen-hub { background: #2d5016; cursor: none; }
+  #hub-canvas { width: 100%; height: 100%; display: block; }
 
-.hero-title{
-  font-family:'Fredoka One',cursive;
-  font-size:clamp(2.6rem,9vw,5.5rem);
-  color:#3D1F00;
-  text-shadow:4px 4px 0 #FFD166;
-  line-height:1.05;margin-bottom:10px;
-  animation:dropIn .8s cubic-bezier(.34,1.56,.64,1) both;
-}
-.hero-sub{
-  font-size:clamp(.95rem,3vw,1.35rem);font-weight:800;
-  background:rgba(255,255,255,.85);color:#3D1F00;
-  padding:8px 22px;border-radius:50px;margin-bottom:20px;
-}
-.capy-hero{
-  font-size:clamp(6rem,20vw,13rem);line-height:1;
-  animation:floatY 3s ease-in-out infinite;
-  cursor:pointer;user-select:none;
-  filter:drop-shadow(0 14px 22px rgba(0,0,0,.25));
-  position:relative;z-index:2;
-}
-.explore-btn{
-  background:#FFD166;color:#3D1F00;border:none;border-radius:50px;
-  padding:16px 44px;font-size:clamp(1rem,3vw,1.35rem);font-weight:900;
-  font-family:'Fredoka One',cursive;cursor:pointer;text-decoration:none;
-  display:inline-block;margin-top:18px;position:relative;z-index:2;
-  box-shadow:0 7px 0 #B8860B,0 9px 18px rgba(0,0,0,.2);
-  transition:transform .12s,box-shadow .12s;
-}
-.explore-btn:hover{transform:translateY(-4px);box-shadow:0 11px 0 #B8860B,0 14px 24px rgba(0,0,0,.2)}
-.explore-btn:active{transform:translateY(3px);box-shadow:0 4px 0 #B8860B}
+  /* ── ROOM SCREENS ── */
+  .room-screen {
+    background: #1e3a2a;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px;
+    gap: 12px;
+  }
+  .room-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid #4a9e6b; padding-bottom: 8px;
+  }
+  .room-header h2 { color: #a8e063; font-size: 1.4em; }
+  .room-header .back-btn {
+    background: #2d5a27; color: #a8e063; border: 1px solid #4a9e6b;
+    padding: 5px 14px; border-radius: 20px; cursor: pointer; font-size: .85em;
+    transition: background .2s;
+  }
+  .room-header .back-btn:hover { background: #3d7a3a; }
 
-/* water strip */
-.water-strip{
-  position:absolute;bottom:0;left:0;right:0;height:130px;
-  background:rgba(55,170,220,.8);overflow:hidden;
-}
-.wave{position:absolute;top:-18px;left:-10%;width:120%;height:36px;background:rgba(90,200,255,.55);border-radius:50%;animation:waveMove 3s ease-in-out infinite}
-.wave2{top:-8px;animation-delay:1.5s;opacity:.7}
-.fish{position:absolute;bottom:12px;font-size:1.4rem;animation:floatY 4s ease-in-out infinite}
-.f1{left:12%}.f2{left:38%;animation-delay:1s}.f3{left:63%;animation-delay:2s}.f4{left:84%;animation-delay:.5s}
+  /* ── FACTS ROOM ── */
+  #screen-facts .cards-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1;
+  }
+  .fact-card {
+    perspective: 600px; cursor: pointer; height: 115px;
+  }
+  .fact-card-inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d; transition: transform .5s;
+  }
+  .fact-card.flipped .fact-card-inner { transform: rotateY(180deg); }
+  .fact-front, .fact-back {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; padding: 10px; text-align: center;
+  }
+  .fact-front {
+    background: #3d7a3a; color: #a8e063; font-size: 2em;
+    border: 2px solid #4a9e6b; flex-direction: column; gap: 4px;
+  }
+  .fact-front span:last-child { font-size: .4em; color: #c8e6a0; }
+  .fact-back {
+    background: #1a4a2a; color: #e0f0d0; font-size: .8em; line-height: 1.4;
+    transform: rotateY(180deg); border: 2px solid #a8e063;
+  }
 
-/* ── SECTIONS ── */
-.wrap{max-width:1100px;margin:0 auto;padding:60px 20px}
-.wrap.narrow{max-width:720px}
+  /* ── QUIZ ROOM ── */
+  #screen-quiz .quiz-body { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .quiz-progress { color: #7ab87a; font-size: .85em; }
+  .quiz-question { color: #e0f0d0; font-size: 1.05em; line-height: 1.5; }
+  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quiz-opt {
+    background: #2d5a27; border: 2px solid #4a9e6b; color: #c8e6a0;
+    padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: .9em;
+    text-align: left; transition: background .2s, border-color .2s;
+  }
+  .quiz-opt:hover:not(:disabled) { background: #3d7a3a; border-color: #a8e063; }
+  .quiz-opt.correct  { background: #2a6a2a; border-color: #5cdb5c; color: #afffaf; }
+  .quiz-opt.wrong    { background: #6a2a2a; border-color: #db5c5c; color: #ffafaf; }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { color: #a8e063; font-size: .9em; min-height: 1.4em; }
+  .quiz-score { color: #a8e063; font-size: 1.1em; text-align: center; }
 
-.sec-title{
-  font-family:'Fredoka One',cursive;
-  font-size:clamp(1.9rem,5vw,3rem);
-  color:#3D1F00;text-align:center;margin-bottom:10px;
-}
-.sec-title::after{content:'';display:block;width:78px;height:6px;background:#FFD166;border-radius:3px;margin:9px auto 0}
-.sec-sub{text-align:center;color:#7A5C3A;font-weight:700;font-size:1rem;margin-bottom:32px}
+  /* ── MEMORY ROOM ── */
+  #screen-memory .memory-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .memory-stats { display: flex; gap: 20px; color: #7ab87a; font-size: .85em; }
+  .memory-stats span { color: #a8e063; font-weight: bold; }
+  .memory-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1;
+  }
+  .mem-card {
+    height: 75px; perspective: 400px; cursor: pointer;
+  }
+  .mem-card-inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d; transition: transform .4s;
+  }
+  .mem-card.flipped .mem-card-inner,
+  .mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
+  .mem-front, .mem-back {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .mem-front { background: #3d7a3a; border: 2px solid #4a9e6b; font-size: 1.5em; }
+  .mem-back  {
+    background: #1a4a2a; border: 2px solid #a8e063; font-size: 1.8em;
+    transform: rotateY(180deg);
+  }
+  .mem-card.matched .mem-back { background: #1a3a2a; border-color: #5cdb5c; opacity: .7; }
 
-/* ── FACT CARDS ── */
-.facts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:18px}
+  /* ── TROPHY ROOM ── */
+  #screen-trophy {
+    background: linear-gradient(160deg, #2a1a00, #1a1000);
+    display: flex; flex-direction: column; padding: 16px 20px; gap: 14px;
+  }
+  .trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; flex: 1; }
+  .trophy-item {
+    background: #2a1e0a; border: 2px solid #6a4a1a; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 14px; text-align: center;
+    transition: border-color .3s, background .3s;
+  }
+  .trophy-item.earned { border-color: #ffd700; background: #3a2a0a; }
+  .trophy-item .t-icon { font-size: 2.2em; filter: grayscale(1); transition: filter .3s; }
+  .trophy-item.earned .t-icon { filter: none; }
+  .trophy-item .t-name { color: #8a6a2a; font-size: .8em; font-weight: bold; }
+  .trophy-item.earned .t-name { color: #ffd700; }
+  .trophy-item .t-desc { color: #5a4a2a; font-size: .72em; line-height: 1.3; }
+  .trophy-item.earned .t-desc { color: #c8a840; }
+  .trophy-all-done {
+    color: #ffd700; text-align: center; font-size: 1.1em;
+    padding: 10px; display: none; animation: glow 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes glow { from{text-shadow:0 0 5px #ffd700} to{text-shadow:0 0 20px #ffd700,0 0 40px #ff8c00} }
 
-.fact-card{height:196px;perspective:900px;cursor:pointer}
-.fact-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.4,0,.2,1)}
-.fact-card:hover .fact-inner,.fact-card.flipped .fact-inner{transform:rotateY(180deg)}
-.fact-face{
-  position:absolute;inset:0;border-radius:20px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:16px;text-align:center;backface-visibility:hidden;
-  box-shadow:0 5px 18px rgba(0,0,0,.1);
-}
-.fact-front{background:#fff;border:3px solid #C4956A}
-.fact-back{background:#8B5E3C;color:#fff;transform:rotateY(180deg)}
-.fact-front .fi{font-size:2.9rem;margin-bottom:8px}
-.fact-front .fl{font-weight:800;font-size:.9rem;color:#5C3D1E}
-.fact-front .fh{font-size:.72rem;color:#bbb;margin-top:5px}
-.fact-back .fi{font-size:1.7rem;margin-bottom:7px}
-.fact-back .ft{font-weight:700;font-size:.88rem;line-height:1.45}
-
-/* ── QUIZ ── */
-#quiz-sec{background:linear-gradient(135deg,#E8F5E9,#E3F2FD)}
-.quiz-card{background:#fff;border-radius:26px;padding:32px 24px;box-shadow:0 8px 36px rgba(0,0,0,.1)}
-.prog-track{height:13px;background:#EEE;border-radius:7px;overflow:hidden;margin-bottom:26px}
-.prog-fill{height:100%;background:linear-gradient(90deg,#95D44B,#4CAF50);border-radius:7px;transition:width .55s ease}
-.q-emoji{text-align:center;font-size:3.2rem;margin-bottom:4px}
-.q-counter{text-align:center;font-size:.8rem;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
-.q-text{font-size:clamp(1.05rem,3vw,1.3rem);font-weight:800;text-align:center;color:#3D1F00;margin-bottom:22px;line-height:1.4}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:18px}
-.opt{
-  background:#FFF9F0;border:3px solid #E0C9A6;border-radius:14px;
-  padding:13px 11px;font-size:clamp(.82rem,2.4vw,.98rem);font-weight:700;
-  font-family:'Nunito',sans-serif;cursor:pointer;text-align:left;line-height:1.3;
-  transition:all .18s;
-}
-.opt:not(:disabled):hover{background:#FFF3DC;border-color:#C4956A;transform:translateY(-2px)}
-.opt.correct{background:#E8F5E9;border-color:#4CAF50;color:#1B5E20}
-.opt.wrong{background:#FFEBEE;border-color:#F44336;color:#B71C1C}
-.opt:disabled{cursor:default}
-.q-feedback{min-height:34px;text-align:center;font-size:.98rem;font-weight:800;line-height:1.4}
-.next-btn{
-  display:block;width:100%;margin-top:16px;padding:14px;
-  background:#8B5E3C;color:#fff;border:none;border-radius:13px;
-  font-size:1.05rem;font-weight:800;font-family:'Fredoka One',cursive;cursor:pointer;
-  box-shadow:0 5px 0 #5C3D1E;transition:all .12s;
-}
-.next-btn:hover{transform:translateY(-3px);box-shadow:0 8px 0 #5C3D1E}
-.next-btn:active{transform:translateY(2px);box-shadow:0 3px 0 #5C3D1E}
-.result-card{text-align:center;padding:8px 0}
-.r-emoji{font-size:4.5rem;display:block;margin-bottom:10px;animation:floatY 2s ease-in-out infinite}
-.r-score{font-family:'Fredoka One',cursive;font-size:4.5rem;color:#8B5E3C;line-height:1}
-.r-of{color:#aaa;font-weight:700;margin-bottom:14px}
-.r-msg{font-size:1.25rem;font-weight:900;color:#3D1F00;margin-bottom:22px}
-.retry-btn{
-  background:#FFD166;color:#3D1F00;border:none;border-radius:50px;
-  padding:13px 34px;font-size:1.05rem;font-weight:900;font-family:'Fredoka One',cursive;
-  cursor:pointer;box-shadow:0 5px 0 #B8860B;transition:all .12s;
-}
-.retry-btn:hover{transform:translateY(-3px);box-shadow:0 8px 0 #B8860B}
-
-/* ── MEMORY ── */
-.mem-wrap{background:linear-gradient(135deg,#E8F5E9,#E3F2FD);border-radius:26px;padding:32px 24px}
-.mem-stats{display:flex;justify-content:center;gap:18px;margin-bottom:20px}
-.stat{background:#fff;border-radius:14px;padding:9px 26px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.08)}
-.stat-n{font-family:'Fredoka One',cursive;font-size:2rem;color:#8B5E3C}
-.stat-l{font-size:.75rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:1px}
-.mem-btn{
-  display:block;margin:0 auto 22px;background:#95D44B;color:#fff;border:none;border-radius:50px;
-  padding:11px 30px;font-size:.98rem;font-weight:900;font-family:'Fredoka One',cursive;
-  cursor:pointer;box-shadow:0 5px 0 #6AAE28;transition:all .12s;
-}
-.mem-btn:hover{transform:translateY(-3px);box-shadow:0 8px 0 #6AAE28}
-.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;max-width:460px;margin:0 auto}
-.mc{aspect-ratio:1;perspective:600px;cursor:pointer}
-.mc-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s ease}
-.mc.flipped .mc-inner{transform:rotateY(180deg)}
-.mc-face{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(1.4rem,4.5vw,2.1rem);backface-visibility:hidden;box-shadow:0 3px 9px rgba(0,0,0,.12)}
-.mc-back{background:#8B5E3C}
-.mc-back::after{content:'🦫';font-size:clamp(1.1rem,3.5vw,1.7rem)}
-.mc-front{background:#fff;transform:rotateY(180deg);border:3px solid #C4956A}
-.mc.matched .mc-front{background:#E8F5E9;border-color:#4CAF50;animation:matchBounce .4s ease-out}
-.win-banner{
-  text-align:center;padding:18px;background:linear-gradient(135deg,#FFD166,#FFA500);
-  border-radius:18px;margin-top:18px;display:none;animation:fadeUp .5s ease-out;
-}
-.win-banner.show{display:block}
-.win-banner h3{font-family:'Fredoka One',cursive;font-size:1.9rem;color:#fff}
-.win-banner p{font-weight:700;color:#fff;margin-top:6px}
-
-/* ── CERTIFICATE ── */
-#cert{
-  display:none;max-width:560px;margin:0 auto 60px;
-  background:linear-gradient(145deg,#FFFDE7,#FFF9C4);
-  border:6px double #FFD166;border-radius:26px;padding:44px 28px;
-  text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.12);
-}
-#cert.show{display:block;animation:fadeUp .7s ease-out}
-.cert-icon{font-size:4.5rem;display:block;margin-bottom:14px;animation:floatY 3s ease-in-out infinite}
-.cert-h{font-family:'Fredoka One',cursive;font-size:2.2rem;color:#8B5E3C;margin-bottom:6px}
-.cert-sub{font-size:.95rem;color:#A07840;font-weight:700;margin-bottom:18px}
-.cert-body{font-size:.92rem;line-height:1.75;color:#3D1F00;margin-bottom:22px}
-.cert-icons{font-size:2.3rem;letter-spacing:7px}
-
-/* ── CONFETTI / STARS ── */
-#confetti{position:fixed;inset:0;pointer-events:none;z-index:9999}
-.cp{position:absolute;border-radius:3px;animation:cpFall linear forwards}
-.star-pop{position:fixed;pointer-events:none;z-index:9998;animation:starBurst .65s ease-out forwards}
-
-/* ── MISC ── */
-.back-top{
-  position:fixed;bottom:26px;right:26px;
-  background:#8B5E3C;color:#fff;border:none;width:50px;height:50px;
-  border-radius:50%;font-size:1.3rem;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:50;transition:all .2s;
-}
-.back-top:hover{transform:translateY(-3px);background:#5C3D1E}
-footer{background:#3D1F00;color:rgba(255,255,255,.6);text-align:center;padding:28px 20px;font-size:.88rem;line-height:2}
-.fade-up{opacity:0;transform:translateY(22px);transition:opacity .55s,transform .55s}
-.fade-up.in{opacity:1;transform:translateY(0)}
-.bg-green{background:linear-gradient(180deg,#F0F8E8,#E8F5E9)}
-
-/* ── KEYFRAMES ── */
-@keyframes floatY{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
-@keyframes dropIn{from{transform:translateY(-70px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(38px)}}
-@keyframes sunPulse{0%,100%{box-shadow:0 0 32px #FFD166,0 0 65px rgba(255,209,102,.4)}50%{box-shadow:0 0 52px #FFD166,0 0 95px rgba(255,209,102,.35)}}
-@keyframes waveMove{0%,100%{transform:translateX(-5%)}50%{transform:translateX(5%)}}
-@keyframes matchBounce{0%,100%{transform:rotateY(180deg) scale(1)}50%{transform:rotateY(180deg) scale(1.14)}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-@keyframes cpFall{from{transform:translateY(-10px) rotate(0);opacity:1}to{transform:translateY(105vh) rotate(540deg);opacity:0}}
-@keyframes starBurst{0%{transform:scale(0) rotate(0);opacity:1}60%{transform:scale(1.7) rotate(20deg);opacity:1}100%{transform:scale(2.2) rotate(45deg);opacity:0}}
-@keyframes wiggle{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.15)}40%{transform:rotate(12deg) scale(1.15)}60%{transform:rotate(-7deg) scale(1.08)}80%{transform:rotate(7deg) scale(1.04)}}
-
-@media(max-width:480px){
-  .opts{grid-template-columns:1fr}
-  .mem-grid{gap:7px}
-  .facts-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
-  .fact-card{height:170px}
-}
+  /* ── HUD ── */
+  #hud {
+    width: 700px; display: flex; justify-content: space-between;
+    align-items: center; padding: 8px 4px; color: #7ab87a; font-size: .85em;
+  }
+  #hud .trophy-count { color: #ffd700; }
+  #controls-hint { color: #4a7a5a; font-size: .78em; margin-top: 4px; text-align: center; }
 </style>
 </head>
 <body>
 
-<nav>
-  <span class="nav-logo">🦫</span>
-  <a href="#home">Home</a>
-  <a href="#facts">Fun Facts</a>
-  <a href="#quiz">Quiz</a>
-  <a href="#memory">Memory Game</a>
-</nav>
-
-<!-- HERO -->
-<header id="home">
-  <div class="cloud cloud1"></div>
-  <div class="cloud cloud2"></div>
-  <div class="cloud cloud3"></div>
-  <div class="sun"></div>
-  <h1 class="hero-title">🦫 Capybara Explorer! 🌿</h1>
-  <p class="hero-sub">Learn all about the world's coolest giant!</p>
-  <div class="capy-hero" id="heroCapy" onclick="capyClick()">🦫</div>
-  <a href="#facts" class="explore-btn">Start Exploring! 🐾</a>
-  <div class="water-strip">
-    <div class="wave"></div>
-    <div class="wave wave2"></div>
-    <span class="fish f1">🐠</span>
-    <span class="fish f2">🐟</span>
-    <span class="fish f3">🐠</span>
-    <span class="fish f4">🐡</span>
-  </div>
-</header>
-
-<!-- FACTS -->
-<section id="facts">
-  <div class="wrap">
-    <h2 class="sec-title fade-up">🌿 Amazing Capybara Facts!</h2>
-    <p class="sec-sub fade-up">Hover or tap each card to flip it and reveal a fun fact! 🔄</p>
-    <div class="facts-grid" id="factsGrid"></div>
-  </div>
-</section>
-
-<!-- QUIZ -->
-<section id="quiz" class="bg-green">
-  <div class="wrap narrow">
-    <h2 class="sec-title fade-up">❓ Capybara Quiz Time!</h2>
-    <p class="sec-sub fade-up">Answer 5 questions — how much do you know? 🧠</p>
-    <div class="quiz-card">
-      <div class="prog-track"><div class="prog-fill" id="pBar" style="width:0%"></div></div>
-      <div id="quizPlay">
-        <div class="q-emoji" id="qEmoji"></div>
-        <div class="q-counter" id="qCounter"></div>
-        <div class="q-text" id="qText"></div>
-        <div class="opts" id="opts"></div>
-        <div class="q-feedback" id="qFeedback"></div>
-        <button class="next-btn" id="nextBtn" style="display:none" onclick="nextQ()"></button>
-      </div>
-      <div id="quizResult" style="display:none">
-        <div class="result-card">
-          <span class="r-emoji" id="rEmoji"></span>
-          <div class="r-score" id="rScore"></div>
-          <div class="r-of">out of 5 correct!</div>
-          <div class="r-msg" id="rMsg"></div>
-          <button class="retry-btn" onclick="initQuiz()">Try Again! 🔄</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- MEMORY -->
-<section id="memory">
-  <div class="wrap narrow">
-    <h2 class="sec-title fade-up">🎮 Memory Match!</h2>
-    <p class="sec-sub fade-up">Find all the matching pairs! Tap two cards to flip them. 🃏</p>
-    <div class="mem-wrap">
-      <div class="mem-stats">
-        <div class="stat"><div class="stat-n" id="moveCount">0</div><div class="stat-l">Moves</div></div>
-        <div class="stat"><div class="stat-n" id="pairCount">0/8</div><div class="stat-l">Pairs Found</div></div>
-      </div>
-      <button class="mem-btn" onclick="initMemory()">🔀 Shuffle &amp; Play!</button>
-      <div class="mem-grid" id="memGrid"></div>
-      <div class="win-banner" id="winBanner">
-        <h3>🎉 You Found Them All! 🎉</h3>
-        <p id="winMsg"></p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- CERTIFICATE -->
-<div id="cert">
-  <span class="cert-icon">🏆</span>
-  <div class="cert-h">Capybara Expert!</div>
-  <div class="cert-sub">Awarded to an Amazing Capybara Explorer ⭐</div>
-  <p class="cert-body">
-    You completed the <strong>Capybara Explorer Adventure</strong>!<br>
-    You learned incredible facts, crushed the quiz,<br>and matched all the memory cards.<br><br>
-    <strong>You are now an Official Capybara Expert! 🦫🌟</strong>
-  </p>
-  <div class="cert-icons">🦫🌿💧⭐🏆</div>
+<div id="hud" style="display:none">
+  <span>🦫 Capybara Explorer</span>
+  <span class="trophy-count">🏆 <span id="hud-trophies">0</span>/5</span>
 </div>
 
-<div id="confetti"></div>
-<button class="back-top" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>
+<div id="game-container">
 
-<footer>
-  <p>🦫 Capybara Explorer — made with love for capybara fans! 🌿</p>
-  <p>Capybaras are amazing real animals — always be kind to all creatures! 🐾</p>
-</footer>
+  <!-- TITLE -->
+  <div id="screen-title" class="screen active">
+    <div class="capy-big">🦫</div>
+    <h1>Capybara Explorer</h1>
+    <p>Guide your capybara through the jungle lodge<br>and discover amazing facts!</p>
+    <button class="btn" onclick="startGame()">▶ Start Adventure</button>
+  </div>
+
+  <!-- HUB WORLD -->
+  <div id="screen-hub" class="screen">
+    <canvas id="hub-canvas" width="700" height="480"></canvas>
+  </div>
+
+  <!-- FACTS ROOM -->
+  <div id="screen-facts" class="screen room-screen">
+    <div class="room-header">
+      <h2>📚 Facts Room</h2>
+      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+    </div>
+    <p style="color:#7ab87a;font-size:.82em">Click each card to flip it and learn a fact!</p>
+    <div class="cards-grid" id="facts-grid"></div>
+  </div>
+
+  <!-- QUIZ ROOM -->
+  <div id="screen-quiz" class="screen room-screen">
+    <div class="room-header">
+      <h2>❓ Quiz Room</h2>
+      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+    </div>
+    <div class="quiz-body">
+      <div class="quiz-progress" id="quiz-progress">Question 1 of 5</div>
+      <div class="quiz-question" id="quiz-question"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+  </div>
+
+  <!-- MEMORY ROOM -->
+  <div id="screen-memory" class="screen room-screen">
+    <div class="room-header">
+      <h2>🎴 Memory Room</h2>
+      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+    </div>
+    <div class="memory-body">
+      <div class="memory-stats">
+        Moves: <span id="mem-moves">0</span> &nbsp;|&nbsp;
+        Pairs found: <span id="mem-pairs">0</span>/8
+      </div>
+      <div class="memory-grid" id="memory-grid"></div>
+    </div>
+  </div>
+
+  <!-- TROPHY ROOM -->
+  <div id="screen-trophy" class="screen">
+    <div class="room-header" style="border-bottom:2px solid #6a4a1a;padding-bottom:8px">
+      <h2 style="color:#ffd700">🏆 Trophy Room</h2>
+      <button class="back-btn" style="border-color:#6a4a1a;color:#c8a840" onclick="exitRoom()">← Back to Hub</button>
+    </div>
+    <div class="trophy-grid" id="trophy-grid"></div>
+    <div class="trophy-all-done" id="trophy-all-done">
+      🌟 You're a true Capybara Expert! 🌟
+    </div>
+  </div>
+
+</div>
+
+<div id="controls-hint" style="display:none">Arrow keys or WASD to move &nbsp;|&nbsp; Walk into a door to enter a room</div>
 
 <script>
-// ── DATA ──
-
+// ═══════════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════════
 const FACTS = [
-  {i:'🏆', q:'How big are they?',       a:'Capybaras are the WORLD\'S BIGGEST rodent! They can weigh up to 65 kg — heavier than most adults!'},
-  {i:'🌎', q:'Where do they live?',     a:'Capybaras live in South America near rivers and lakes, in countries like Brazil and Venezuela!'},
-  {i:'💧', q:'Do they love water?',     a:'They LOVE water! Capybaras are brilliant swimmers and can hold their breath for up to 5 minutes!'},
-  {i:'🌿', q:'What do they eat?',       a:'Capybaras are vegetarians! They munch on grasses, water plants, fruit, and bark all day long!'},
-  {i:'👨‍👩‍👧‍👦', q:'Do they live alone?',  a:'No way! They live in big family groups of 10 to 20 capybaras. They love cuddles and friends!'},
-  {i:'🐦', q:'Who sits on them?',       a:'Birds, monkeys and other animals love to sit on capybaras\' backs! Capybaras are so calm they don\'t mind!'},
-  {i:'👶', q:'What about babies?',      a:'Baby capybaras are called "pups"! They can walk and even swim on the very first day of their lives!'},
-  {i:'👁️', q:'Their secret trick?',    a:'Their eyes, ears, and nose sit on TOP of their head so they can hide underwater and still see, hear, and breathe!'},
+  { emoji:'🏊', text:'Capybaras are the world\'s largest rodents — they can weigh up to 65 kg!' },
+  { emoji:'💧', text:'They are semi-aquatic and can hold their breath underwater for up to 5 minutes.' },
+  { emoji:'🌿', text:'Capybaras are herbivores. They eat grasses, aquatic plants, fruits and tree bark.' },
+  { emoji:'👨‍👩‍👧‍👦', text:'They live in groups of 10–20 animals, always near water.' },
+  { emoji:'🦷', text:'Their teeth never stop growing. Gnawing on plants keeps them worn down.' },
+  { emoji:'🐾', text:'Capybaras have slightly webbed feet — great for swimming and walking on mud.' },
+  { emoji:'😌', text:'Almost every animal gets along with capybaras. They\'re nature\'s social butterfly!' },
+  { emoji:'🌎', text:'They are native to South America, from Panama to Argentina.' },
+  { emoji:'🔊', text:'Capybaras communicate with clicks, whistles, barks and purrs.' },
 ];
 
-const QUESTIONS = [
-  {
-    i:'🐭', t:'What kind of animal is a capybara?',
-    o:['The world\'s biggest cat 🐱','The world\'s biggest rodent 🐭','The world\'s biggest rabbit 🐰','The world\'s biggest dog 🐶'],
-    c:1, f:'Capybaras are related to guinea pigs! 🐹'
-  },
-  {
-    i:'🌎', t:'Where do capybaras live in the wild?',
-    o:['Africa 🌍','Australia 🦘','South America 🌎','Europe 🏰'],
-    c:2, f:'They love rivers in Brazil and Venezuela! 🏞️'
-  },
-  {
-    i:'💧', t:'What is a capybara\'s amazing superpower?',
-    o:['They can fly! 🦋','They are brilliant swimmers! 🏊','They turn invisible! 🫥','They breathe fire! 🔥'],
-    c:1, f:'They can hold their breath for 5 whole minutes! 🤯'
-  },
-  {
-    i:'🍽️', t:'What do capybaras love to eat?',
-    o:['Fish and meat 🐟','Pizza and chips 🍕','Plants, grass and fruit 🌿','Bugs and worms 🪱'],
-    c:2, f:'They\'re vegetarians — plants only! 🥗'
-  },
-  {
-    i:'👁️', t:'Why are a capybara\'s eyes on TOP of its head?',
-    o:['To look at stars ⭐','To look taller 📏','To hide in water but still see 💧','To scare birds away 🐦'],
-    c:2, f:'Their ears and nose are on top too — sneaky! 🥷'
-  },
+const QUIZ_QUESTIONS = [
+  { q:'How much can a fully-grown capybara weigh?', opts:['Up to 15 kg','Up to 65 kg','Up to 120 kg','Up to 35 kg'], ans:1 },
+  { q:'What type of animal is a capybara?', opts:['Marsupial','Reptile','Rodent','Amphibian'], ans:2 },
+  { q:'How long can a capybara hold its breath?', opts:['30 seconds','2 minutes','5 minutes','10 minutes'], ans:2 },
+  { q:'Where are capybaras originally from?', opts:['Central Africa','Southeast Asia','South America','Southern Europe'], ans:2 },
+  { q:'What do capybaras eat?', opts:['Fish and insects','Grasses and plants','Small mammals','Seeds only'], ans:1 },
 ];
 
-const MEM_ICONS = ['🦫','💧','🌿','🐦','🌺','🍃','🐭','⭐'];
+const MEMORY_EMOJIS = ['🦫','🌿','💧','🌺','🐟','🌳','🦜','🍉'];
 
-// ── HERO ──
+const TROPHIES = [
+  { id:'facts',   icon:'📚', name:'Fact Finder',    desc:'Flip all fact cards' },
+  { id:'quiz',    icon:'🎓', name:'Quiz Whiz',       desc:'Complete the quiz' },
+  { id:'perfect', icon:'⭐', name:'Perfect Score',   desc:'Get 5/5 on the quiz' },
+  { id:'memory',  icon:'🧠', name:'Memory Master',   desc:'Complete the memory game' },
+  { id:'explorer',icon:'🗺️', name:'True Explorer',  desc:'Earn all other trophies' },
+];
 
-let capyBusy = false;
-function capyClick(){
-  if(capyBusy) return;
-  capyBusy = true;
-  const el = document.getElementById('heroCapy');
-  el.style.animation = 'wiggle .65s ease-in-out';
-  setTimeout(()=>{ el.style.animation='floatY 3s ease-in-out infinite'; capyBusy=false; },700);
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const state = {
+  screen: 'title',
+  earned: new Set(),
+  factsFlipped: new Set(),
+  quizIdx: 0,
+  quizScore: 0,
+  quizDone: false,
+  memMoves: 0,
+  memPairs: 0,
+  memDone: false,
+  memFlipped: [],
+  memLocked: false,
+};
+
+// ═══════════════════════════════════════════════════════════
+//  SCREEN MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  state.screen = id;
+  const inHub = id === 'hub';
+  document.getElementById('hud').style.display = inHub ? 'flex' : 'none';
+  document.getElementById('controls-hint').style.display = inHub ? 'block' : 'none';
 }
 
-// ── FACTS ──
+function exitRoom() {
+  showScreen('hub');
+  updateTrophyHud();
+  hubLoop();
+}
 
-function buildFacts(){
-  const grid = document.getElementById('factsGrid');
-  FACTS.forEach((f,i)=>{
+function updateTrophyHud() {
+  document.getElementById('hud-trophies').textContent = state.earned.size;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HUB WORLD
+// ═══════════════════════════════════════════════════════════
+const ROOMS = [
+  { x:120, y:80,  w:120, h:90, label:'📚 Facts',  screen:'facts',  color:'#2d5a27', door:'#4a9e6b' },
+  { x:460, y:80,  w:120, h:90, label:'❓ Quiz',   screen:'quiz',   color:'#2a3d5a', door:'#4a7abe' },
+  { x:120, y:310, w:120, h:90, label:'🎴 Memory', screen:'memory', color:'#3a2a5a', door:'#7a5ab8' },
+  { x:460, y:310, w:120, h:90, label:'🏆 Trophy', screen:'trophy', color:'#3a2a0a', door:'#c8a840' },
+];
+
+const player = { x:350, y:240, w:32, h:32, vx:0, vy:0, dir:0, step:0 };
+const SPEED = 3;
+const keys = {};
+let animFrame = null;
+let frameCount = 0;
+
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup',   e => { keys[e.key] = false; });
+
+function hubLoop() {
+  if (state.screen !== 'hub') return;
+  cancelAnimationFrame(animFrame);
+  animFrame = requestAnimationFrame(hubTick);
+}
+
+function hubTick() {
+  if (state.screen !== 'hub') return;
+  frameCount++;
+
+  const canvas = document.getElementById('hub-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Movement
+  player.vx = 0; player.vy = 0;
+  if (keys['ArrowLeft']  || keys['a'] || keys['A']) { player.vx = -SPEED; player.dir = 2; }
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx =  SPEED; player.dir = 0; }
+  if (keys['ArrowUp']    || keys['w'] || keys['W']) { player.vy = -SPEED; player.dir = 3; }
+  if (keys['ArrowDown']  || keys['s'] || keys['S']) { player.vy =  SPEED; player.dir = 1; }
+
+  if (player.vx !== 0 || player.vy !== 0) player.step = frameCount;
+
+  const nx = Math.max(16, Math.min(700-16, player.x + player.vx));
+  const ny = Math.max(16, Math.min(480-16, player.y + player.vy));
+
+  // Simple AABB collision with room walls (not doors)
+  let blocked = false;
+  for (const room of ROOMS) {
+    const doorY = room.y + room.h - 14;
+    const doorX = room.x + room.w/2 - 14;
+    const inDoorX = nx+8 > doorX && nx-8 < doorX+28;
+    const inDoorY = ny+16 > doorY && ny-16 < doorY+14;
+    if (inDoorX && inDoorY) { /* entering door zone */ continue; }
+    if (nx+12 > room.x && nx-12 < room.x+room.w &&
+        ny+16 > room.y && ny-16 < room.y+room.h) {
+      blocked = true; break;
+    }
+  }
+  if (!blocked) { player.x = nx; player.y = ny; }
+
+  // Check door entry
+  for (const room of ROOMS) {
+    const doorCx = room.x + room.w/2;
+    const doorY  = room.y + room.h - 7;
+    if (Math.abs(player.x - doorCx) < 22 && Math.abs(player.y - doorY) < 20) {
+      enterRoom(room.screen);
+      return;
+    }
+  }
+
+  drawHub(ctx);
+  animFrame = requestAnimationFrame(hubTick);
+}
+
+function drawHub(ctx) {
+  const W = 700, H = 480;
+
+  // Ground
+  ctx.fillStyle = '#2d5016';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grass texture dots
+  ctx.fillStyle = '#355c1c';
+  for (let i = 0; i < 200; i++) {
+    const gx = (i * 137.5) % W;
+    const gy = (i * 89.3)  % H;
+    ctx.fillRect(gx, gy, 2, 2);
+  }
+
+  // Path between rooms
+  ctx.fillStyle = '#5a7a3a';
+  ctx.fillRect(230, 180, 240, 120);  // center cross
+  ctx.fillRect(100, 220, 500, 40);
+  ctx.fillRect(330, 100, 40, 280);
+
+  // Decorative trees
+  const trees = [[60,150],[640,150],[60,360],[640,360],[350,50],[350,430]];
+  for (const [tx,ty] of trees) {
+    ctx.fillStyle = '#2d5016';
+    ctx.fillRect(tx-6, ty+10, 12, 20);
+    ctx.fillStyle = '#3a7a20';
+    ctx.beginPath(); ctx.arc(tx, ty, 18, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4a9a28';
+    ctx.beginPath(); ctx.arc(tx-4, ty-4, 12, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Rooms
+  for (const room of ROOMS) {
+    // Building
+    ctx.fillStyle = room.color;
+    ctx.strokeStyle = room.door;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(room.x, room.y, room.w, room.h - 20, 8);
+    ctx.fill(); ctx.stroke();
+
+    // Roof
+    ctx.fillStyle = room.door;
+    ctx.beginPath();
+    ctx.moveTo(room.x - 8, room.y + 8);
+    ctx.lineTo(room.x + room.w/2, room.y - 18);
+    ctx.lineTo(room.x + room.w + 8, room.y + 8);
+    ctx.closePath(); ctx.fill();
+
+    // Door
+    ctx.fillStyle = '#1a0e00';
+    const dw = 28, dh = 36;
+    const dx = room.x + room.w/2 - dw/2;
+    const dy = room.y + room.h - dh - 20;
+    ctx.fillRect(dx, dy, dw, dh);
+    ctx.strokeStyle = room.door;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(dx, dy, dw, dh);
+
+    // Door knob
+    ctx.fillStyle = room.door;
+    ctx.beginPath();
+    ctx.arc(dx + dw - 6, dy + dh/2, 3, 0, Math.PI*2); ctx.fill();
+
+    // Label
+    ctx.fillStyle = '#e0f0d0';
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(room.label, room.x + room.w/2, room.y + room.h + 12);
+
+    // Trophy indicator
+    if (room.screen === 'trophy') {
+      ctx.fillStyle = state.earned.size === 4 ? '#ffd700' : '#5a4a2a';
+    } else {
+      const id = room.screen === 'facts' ? 'facts' : room.screen === 'quiz' ? 'quiz' : 'memory';
+      ctx.fillStyle = state.earned.has(id) ? '#5cdb5c' : '#4a4a4a';
+    }
+    ctx.beginPath();
+    ctx.arc(room.x + room.w - 12, room.y + 12, 7, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Player capybara
+  drawCapybara(ctx, player.x, player.y, player.dir, frameCount - player.step < 10);
+}
+
+function drawCapybara(ctx, x, y, dir, walking) {
+  const bob = walking ? Math.sin(frameCount * 0.25) * 3 : 0;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  if (dir === 2) ctx.scale(-1, 1); // flip for left
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(0, 16, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+
+  // Body
+  ctx.fillStyle = '#c8a862';
+  ctx.beginPath(); ctx.ellipse(0, 4, 14, 10, 0, 0, Math.PI*2); ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#d4b472';
+  ctx.beginPath(); ctx.ellipse(12, -4, 9, 7, 0.3, 0, Math.PI*2); ctx.fill();
+
+  // Nose
+  ctx.fillStyle = '#8a6a30';
+  ctx.beginPath(); ctx.ellipse(19, -3, 4, 3, 0.1, 0, Math.PI*2); ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath(); ctx.arc(14, -7, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.arc(15, -8, 1, 0, Math.PI*2); ctx.fill();
+
+  // Ear
+  ctx.fillStyle = '#b8944a';
+  ctx.beginPath(); ctx.ellipse(8, -10, 4, 3, -0.5, 0, Math.PI*2); ctx.fill();
+
+  // Legs
+  const legOff = walking ? Math.sin(frameCount * 0.3) * 4 : 0;
+  ctx.fillStyle = '#b8944a';
+  ctx.fillRect(-10, 10, 7, 8 + legOff);
+  ctx.fillRect(-1,  10, 7, 8 - legOff);
+  ctx.fillRect(4,   10, 7, 8 + legOff * .7);
+
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ROOM ENTRY
+// ═══════════════════════════════════════════════════════════
+function enterRoom(screen) {
+  cancelAnimationFrame(animFrame);
+  showScreen(screen);
+
+  if (screen === 'facts')  initFacts();
+  if (screen === 'quiz')   initQuiz();
+  if (screen === 'memory') initMemory();
+  if (screen === 'trophy') initTrophy();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  FACTS ROOM
+// ═══════════════════════════════════════════════════════════
+function initFacts() {
+  const grid = document.getElementById('facts-grid');
+  grid.innerHTML = '';
+  FACTS.forEach((f, i) => {
     const card = document.createElement('div');
-    card.className = 'fact-card fade-up';
-    card.style.transitionDelay = `${i*.07}s`;
+    card.className = 'fact-card' + (state.factsFlipped.has(i) ? ' flipped' : '');
     card.innerHTML = `
-      <div class="fact-inner">
-        <div class="fact-face fact-front">
-          <div class="fi">${f.i}</div>
-          <div class="fl">${f.q}</div>
-          <div class="fh">Tap to find out! 👆</div>
-        </div>
-        <div class="fact-face fact-back">
-          <div class="fi">${f.i}</div>
-          <div class="ft">${f.a}</div>
-        </div>
+      <div class="fact-card-inner">
+        <div class="fact-front">${f.emoji}<span>Tap to flip!</span></div>
+        <div class="fact-back">${f.text}</div>
       </div>`;
-    card.addEventListener('click',()=>card.classList.toggle('flipped'));
-    grid.appendChild(card);
-  });
-  document.querySelectorAll('.fade-up').forEach(el=>observer.observe(el));
-}
-
-// ── QUIZ ──
-
-let qIdx=0, qScore=0, qAnswered=false;
-
-function initQuiz(){
-  qIdx=0; qScore=0; qAnswered=false;
-  document.getElementById('quizResult').style.display='none';
-  document.getElementById('quizPlay').style.display='block';
-  document.getElementById('pBar').style.width='0%';
-  showQ();
-}
-
-function showQ(){
-  const q = QUESTIONS[qIdx];
-  document.getElementById('pBar').style.width=`${qIdx/QUESTIONS.length*100}%`;
-  document.getElementById('qEmoji').textContent = q.i;
-  document.getElementById('qCounter').textContent = `Question ${qIdx+1} of ${QUESTIONS.length}`;
-  document.getElementById('qText').textContent = q.t;
-  document.getElementById('qFeedback').textContent = '';
-  document.getElementById('nextBtn').style.display = 'none';
-  qAnswered = false;
-
-  const opts = document.getElementById('opts');
-  opts.innerHTML = '';
-  q.o.forEach((o,i)=>{
-    const b = document.createElement('button');
-    b.className = 'opt';
-    b.textContent = o;
-    b.addEventListener('click',()=>pickAns(i,b));
-    opts.appendChild(b);
-  });
-}
-
-function pickAns(idx,btn){
-  if(qAnswered) return;
-  qAnswered = true;
-  const q = QUESTIONS[qIdx];
-  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
-  const fb = document.getElementById('qFeedback');
-  if(idx===q.c){
-    btn.classList.add('correct');
-    qScore++;
-    fb.innerHTML=`✅ Correct! ${q.f}`;
-    fb.style.color='#2E7D32';
-    fireStars(btn);
-  } else {
-    btn.classList.add('wrong');
-    document.querySelectorAll('.opt')[q.c].classList.add('correct');
-    fb.innerHTML=`❌ Not quite! ${q.f}`;
-    fb.style.color='#C62828';
-  }
-  const nb = document.getElementById('nextBtn');
-  nb.style.display='block';
-  nb.textContent = qIdx<QUESTIONS.length-1 ? 'Next Question ➡️' : 'See My Score! 🏆';
-}
-
-function nextQ(){
-  qIdx++;
-  if(qIdx>=QUESTIONS.length){ showResult(); } else { showQ(); }
-}
-
-function showResult(){
-  document.getElementById('pBar').style.width='100%';
-  document.getElementById('quizPlay').style.display='none';
-  document.getElementById('quizResult').style.display='block';
-  let emoji,msg;
-  if(qScore===5){
-    emoji='🦫🏆⭐'; msg='PERFECT SCORE! You\'re a Capybara GENIUS! 🧠';
-    launchConfetti(); unlockCert();
-  } else if(qScore>=3){
-    emoji='🦫🌟'; msg='Great job! You\'re nearly a Capybara Expert!';
-  } else {
-    emoji='🦫💪'; msg='Good try! Read the facts again and go again!';
-  }
-  document.getElementById('rEmoji').textContent=emoji;
-  document.getElementById('rScore').textContent=`${qScore}/5`;
-  document.getElementById('rMsg').textContent=msg;
-}
-
-// ── MEMORY ──
-
-let mFlipped=[],mMoves=0,mPairs=0,mLocked=false;
-
-function initMemory(){
-  mFlipped=[]; mMoves=0; mPairs=0; mLocked=false;
-  document.getElementById('moveCount').textContent='0';
-  document.getElementById('pairCount').textContent='0/8';
-  document.getElementById('winBanner').classList.remove('show');
-  const cards=[...MEM_ICONS,...MEM_ICONS].sort(()=>Math.random()-.5);
-  const grid=document.getElementById('memGrid');
-  grid.innerHTML='';
-  cards.forEach(emoji=>{
-    const card=document.createElement('div');
-    card.className='mc';
-    card.dataset.emoji=emoji;
-    card.innerHTML=`<div class="mc-inner"><div class="mc-face mc-back"></div><div class="mc-face mc-front">${emoji}</div></div>`;
-    card.addEventListener('click',()=>flipCard(card));
+    card.addEventListener('click', () => {
+      card.classList.toggle('flipped');
+      state.factsFlipped.add(i);
+      if (state.factsFlipped.size === FACTS.length) awardTrophy('facts');
+    });
     grid.appendChild(card);
   });
 }
 
-function flipCard(card){
-  if(mLocked||card.classList.contains('flipped')||card.classList.contains('matched')) return;
-  if(mFlipped.length>=2) return;
-  card.classList.add('flipped');
-  mFlipped.push(card);
-  if(mFlipped.length===2){
-    mMoves++;
-    document.getElementById('moveCount').textContent=mMoves;
-    checkPair();
-  }
+// ═══════════════════════════════════════════════════════════
+//  QUIZ ROOM
+// ═══════════════════════════════════════════════════════════
+function initQuiz() {
+  if (state.quizDone) { showQuizResults(); return; }
+  state.quizIdx = 0; state.quizScore = 0;
+  renderQuestion();
 }
 
-function checkPair(){
-  const [a,b]=mFlipped;
-  if(a.dataset.emoji===b.dataset.emoji){
-    a.classList.add('matched'); b.classList.add('matched');
-    mFlipped=[]; mPairs++;
-    document.getElementById('pairCount').textContent=`${mPairs}/8`;
-    if(mPairs===8) setTimeout(memWin,500);
-  } else {
-    mLocked=true;
-    setTimeout(()=>{ a.classList.remove('flipped'); b.classList.remove('flipped'); mFlipped=[]; mLocked=false; },900);
-  }
-}
-
-function memWin(){
-  document.getElementById('winMsg').textContent=`Amazing! You found all 8 pairs in ${mMoves} moves! 🦫🎉`;
-  document.getElementById('winBanner').classList.add('show');
-  launchConfetti(); unlockCert();
-}
-
-// ── CERTIFICATE ──
-
-let certDone=false;
-function unlockCert(){
-  if(certDone) return; certDone=true;
-  const el=document.getElementById('cert');
-  el.classList.add('show');
-  setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),400);
-}
-
-// ── EFFECTS ──
-
-function fireStars(el){
-  const r=el.getBoundingClientRect();
-  ['⭐','✨','🌟'].forEach((s,i)=>{
-    const d=document.createElement('div');
-    d.className='star-pop';
-    d.textContent=s;
-    d.style.cssText=`font-size:${1.4+Math.random()*.8}rem;left:${r.left+Math.random()*r.width}px;top:${r.top+10}px;animation-delay:${i*.1}s`;
-    document.body.appendChild(d);
-    setTimeout(()=>d.remove(),750);
+function renderQuestion() {
+  const q = QUIZ_QUESTIONS[state.quizIdx];
+  document.getElementById('quiz-progress').textContent =
+    `Question ${state.quizIdx + 1} of ${QUIZ_QUESTIONS.length}`;
+  document.getElementById('quiz-question').textContent = q.q;
+  document.getElementById('quiz-feedback').textContent = '';
+  const optsEl = document.getElementById('quiz-options');
+  optsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => answerQuiz(i));
+    optsEl.appendChild(btn);
   });
 }
 
-function launchConfetti(){
-  const c=document.getElementById('confetti');
-  const cols=['#FFD166','#95D44B','#4BBEF7','#FF6B6B','#C4956A','#06D6A0','#FF9F1C'];
-  for(let i=0;i<90;i++){
-    const p=document.createElement('div');
-    p.className='cp';
-    const sz=8+Math.random()*8;
-    p.style.cssText=`left:${Math.random()*100}vw;width:${sz}px;height:${sz}px;background:${cols[~~(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'3px'};animation-duration:${1.4+Math.random()*2}s;animation-delay:${Math.random()*.7}s`;
-    c.appendChild(p);
+function answerQuiz(chosen) {
+  const q = QUIZ_QUESTIONS[state.quizIdx];
+  const btns = document.querySelectorAll('.quiz-opt');
+  btns.forEach(b => b.disabled = true);
+  btns[q.ans].classList.add('correct');
+  if (chosen === q.ans) {
+    state.quizScore++;
+    document.getElementById('quiz-feedback').textContent = '✅ Correct!';
+  } else {
+    btns[chosen].classList.add('wrong');
+    document.getElementById('quiz-feedback').textContent = '❌ Not quite — the green one was right!';
   }
-  setTimeout(()=>c.innerHTML='',4200);
+  setTimeout(() => {
+    state.quizIdx++;
+    if (state.quizIdx < QUIZ_QUESTIONS.length) { renderQuestion(); }
+    else { state.quizDone = true; showQuizResults(); awardTrophy('quiz'); if (state.quizScore === QUIZ_QUESTIONS.length) awardTrophy('perfect'); }
+  }, 1200);
 }
 
-// ── SCROLL OBSERVER ──
+function showQuizResults() {
+  document.getElementById('quiz-progress').textContent = 'Quiz Complete!';
+  document.getElementById('quiz-question').textContent =
+    `You scored ${state.quizScore} out of ${QUIZ_QUESTIONS.length}! ${state.quizScore === 5 ? '🌟 Perfect!' : state.quizScore >= 3 ? '👍 Great job!' : '🦫 Keep exploring!'}`;
+  document.getElementById('quiz-options').innerHTML = `
+    <button class="btn secondary" onclick="state.quizDone=false;initQuiz()">Retry Quiz</button>`;
+  document.getElementById('quiz-feedback').textContent = '';
+}
 
-const observer=new IntersectionObserver(entries=>{
-  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
-},{threshold:.1});
+// ═══════════════════════════════════════════════════════════
+//  MEMORY ROOM
+// ═══════════════════════════════════════════════════════════
+function initMemory() {
+  if (state.memDone) { /* allow replay */ }
+  state.memMoves = 0; state.memPairs = 0; state.memFlipped = []; state.memLocked = false;
+  document.getElementById('mem-moves').textContent = '0';
+  document.getElementById('mem-pairs').textContent = '0';
 
-// ── INIT ──
+  const cards = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS]
+    .map((e, i) => ({ e, id: i }))
+    .sort(() => Math.random() - 0.5);
 
-buildFacts();
-initQuiz();
-initMemory();
-document.querySelectorAll('.fade-up').forEach(el=>observer.observe(el));
+  const grid = document.getElementById('memory-grid');
+  grid.innerHTML = '';
+  cards.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = 'mem-card';
+    el.dataset.emoji = card.e;
+    el.dataset.idx = idx;
+    el.innerHTML = `
+      <div class="mem-card-inner">
+        <div class="mem-front">🌿</div>
+        <div class="mem-back">${card.e}</div>
+      </div>`;
+    el.addEventListener('click', () => flipMemCard(el));
+    grid.appendChild(el);
+  });
+}
+
+function flipMemCard(el) {
+  if (state.memLocked) return;
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  el.classList.add('flipped');
+  state.memFlipped.push(el);
+  if (state.memFlipped.length === 2) {
+    state.memMoves++;
+    document.getElementById('mem-moves').textContent = state.memMoves;
+    state.memLocked = true;
+    const [a, b] = state.memFlipped;
+    if (a.dataset.emoji === b.dataset.emoji) {
+      a.classList.add('matched'); b.classList.add('matched');
+      state.memPairs++;
+      document.getElementById('mem-pairs').textContent = state.memPairs;
+      state.memFlipped = []; state.memLocked = false;
+      if (state.memPairs === 8) { state.memDone = true; awardTrophy('memory'); }
+    } else {
+      setTimeout(() => {
+        a.classList.remove('flipped'); b.classList.remove('flipped');
+        state.memFlipped = []; state.memLocked = false;
+      }, 900);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TROPHY ROOM
+// ═══════════════════════════════════════════════════════════
+function awardTrophy(id) {
+  state.earned.add(id);
+  if (state.earned.has('facts') && state.earned.has('quiz') && state.earned.has('memory')) {
+    state.earned.add('explorer');
+  }
+  updateTrophyHud();
+}
+
+function initTrophy() {
+  const grid = document.getElementById('trophy-grid');
+  grid.innerHTML = '';
+  TROPHIES.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'trophy-item' + (state.earned.has(t.id) ? ' earned' : '');
+    div.innerHTML = `<div class="t-icon">${t.icon}</div>
+      <div class="t-name">${t.name}</div>
+      <div class="t-desc">${t.desc}</div>`;
+    grid.appendChild(div);
+  });
+  const allDone = document.getElementById('trophy-all-done');
+  allDone.style.display = state.earned.has('explorer') ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════════════════
+function startGame() {
+  player.x = 350; player.y = 240;
+  showScreen('hub');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('controls-hint').style.display = 'block';
+  hubLoop();
+}
 </script>
 </body>
 </html>
