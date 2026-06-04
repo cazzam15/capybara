@@ -5,221 +5,192 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Capybara Explorer</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-  body {
-    background: #1a1a2e;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    font-family: 'Segoe UI', sans-serif;
-    overflow: hidden;
-  }
+body {
+  background: #1a1a2e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
 
-  #game-container {
-    position: relative;
-    width: 700px;
-    height: 480px;
-    border: 3px solid #4a9e6b;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 0 40px rgba(74,158,107,0.4);
-  }
+#game-container {
+  position: relative;
+  width: 700px;
+  height: 480px;
+  border: 3px solid #4a9e6b;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(74,158,107,0.4);
+}
 
-  /* ── SCREENS ── */
-  .screen { position: absolute; inset: 0; display: none; }
-  .screen.active { display: block; }
+.screen { position: absolute; inset: 0; display: none; }
+.screen.active { display: block; }
 
-  /* ── TITLE SCREEN ── */
-  #screen-title {
-    background: linear-gradient(160deg, #2d5a27 0%, #1a3a1a 60%, #0d2010 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    text-align: center;
-  }
-  #screen-title h1 { color: #a8e063; font-size: 2.8em; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
-  #screen-title p  { color: #c8e6a0; font-size: 1.1em; }
-  #screen-title .capy-big { font-size: 5em; animation: bob 1.5s ease-in-out infinite; }
-  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-  .btn {
-    padding: 12px 32px; border: none; border-radius: 25px; cursor: pointer;
-    font-size: 1.1em; font-weight: bold; transition: transform .15s, box-shadow .15s;
-    background: #4a9e6b; color: white; box-shadow: 0 4px 15px rgba(74,158,107,0.5);
-  }
-  .btn:hover { transform: scale(1.07); box-shadow: 0 6px 20px rgba(74,158,107,0.7); }
-  .btn.secondary { background: #2d5a27; font-size: .95em; padding: 9px 24px; }
+#screen-title {
+  background: linear-gradient(160deg, #2d5a27 0%, #1a3a1a 60%, #0d2010 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+#screen-title h1 { color: #a8e063; font-size: 2.8em; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+#screen-title p  { color: #c8e6a0; font-size: 1.1em; }
+.capy-big { font-size: 5em; animation: bob 1.5s ease-in-out infinite; }
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
 
-  /* ── HUB WORLD ── */
-  #screen-hub { background: #2d5016; cursor: none; }
-  #hub-canvas { width: 100%; height: 100%; display: block; }
+.btn {
+  padding: 12px 32px; border: none; border-radius: 25px; cursor: pointer;
+  font-size: 1.1em; font-weight: bold; transition: transform .15s;
+  background: #4a9e6b; color: white;
+}
+.btn:hover { transform: scale(1.07); }
+.btn.secondary { background: #2d5a27; font-size: .95em; padding: 9px 24px; }
 
-  /* ── ROOM SCREENS ── */
-  .room-screen {
-    background: #1e3a2a;
-    display: flex;
-    flex-direction: column;
-    padding: 16px 20px;
-    gap: 12px;
-  }
-  .room-header {
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 2px solid #4a9e6b; padding-bottom: 8px;
-  }
-  .room-header h2 { color: #a8e063; font-size: 1.4em; }
-  .room-header .back-btn {
-    background: #2d5a27; color: #a8e063; border: 1px solid #4a9e6b;
-    padding: 5px 14px; border-radius: 20px; cursor: pointer; font-size: .85em;
-    transition: background .2s;
-  }
-  .room-header .back-btn:hover { background: #3d7a3a; }
+#screen-hub { background: #2d5016; }
+#hub-canvas { width: 100%; height: 100%; display: block; }
 
-  /* ── FACTS ROOM ── */
-  #screen-facts .cards-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1;
-  }
-  .fact-card {
-    perspective: 600px; cursor: pointer; height: 115px;
-  }
-  .fact-card-inner {
-    position: relative; width: 100%; height: 100%;
-    transform-style: preserve-3d; transition: transform .5s;
-  }
-  .fact-card.flipped .fact-card-inner { transform: rotateY(180deg); }
-  .fact-front, .fact-back {
-    position: absolute; inset: 0; backface-visibility: hidden;
-    border-radius: 10px; display: flex; align-items: center;
-    justify-content: center; padding: 10px; text-align: center;
-  }
-  .fact-front {
-    background: #3d7a3a; color: #a8e063; font-size: 2em;
-    border: 2px solid #4a9e6b; flex-direction: column; gap: 4px;
-  }
-  .fact-front span:last-child { font-size: .4em; color: #c8e6a0; }
-  .fact-back {
-    background: #1a4a2a; color: #e0f0d0; font-size: .8em; line-height: 1.4;
-    transform: rotateY(180deg); border: 2px solid #a8e063;
-  }
+.room-screen {
+  background: #1e3a2a;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  gap: 12px;
+}
+.room-header {
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 2px solid #4a9e6b; padding-bottom: 8px;
+}
+.room-header h2 { color: #a8e063; font-size: 1.4em; }
+.back-btn {
+  background: #2d5a27; color: #a8e063; border: 1px solid #4a9e6b;
+  padding: 5px 14px; border-radius: 20px; cursor: pointer; font-size: .85em;
+}
+.back-btn:hover { background: #3d7a3a; }
 
-  /* ── QUIZ ROOM ── */
-  #screen-quiz .quiz-body { flex: 1; display: flex; flex-direction: column; gap: 14px; }
-  .quiz-progress { color: #7ab87a; font-size: .85em; }
-  .quiz-question { color: #e0f0d0; font-size: 1.05em; line-height: 1.5; }
-  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .quiz-opt {
-    background: #2d5a27; border: 2px solid #4a9e6b; color: #c8e6a0;
-    padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: .9em;
-    text-align: left; transition: background .2s, border-color .2s;
-  }
-  .quiz-opt:hover:not(:disabled) { background: #3d7a3a; border-color: #a8e063; }
-  .quiz-opt.correct  { background: #2a6a2a; border-color: #5cdb5c; color: #afffaf; }
-  .quiz-opt.wrong    { background: #6a2a2a; border-color: #db5c5c; color: #ffafaf; }
-  .quiz-opt:disabled { cursor: default; }
-  .quiz-feedback { color: #a8e063; font-size: .9em; min-height: 1.4em; }
-  .quiz-score { color: #a8e063; font-size: 1.1em; text-align: center; }
+.cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1; }
+.fact-card { perspective: 600px; cursor: pointer; height: 115px; }
+.fact-card-inner {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform .5s;
+}
+.fact-card.flipped .fact-card-inner { transform: rotateY(180deg); }
+.fact-front, .fact-back {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  border-radius: 10px; display: flex; align-items: center;
+  justify-content: center; padding: 10px; text-align: center;
+}
+.fact-front {
+  background: #3d7a3a; color: #a8e063; font-size: 2em;
+  border: 2px solid #4a9e6b; flex-direction: column; gap: 4px;
+}
+.fact-front span { font-size: .4em; color: #c8e6a0; }
+.fact-back {
+  background: #1a4a2a; color: #e0f0d0; font-size: .8em; line-height: 1.4;
+  transform: rotateY(180deg); border: 2px solid #a8e063;
+}
 
-  /* ── MEMORY ROOM ── */
-  #screen-memory .memory-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-  .memory-stats { display: flex; gap: 20px; color: #7ab87a; font-size: .85em; }
-  .memory-stats span { color: #a8e063; font-weight: bold; }
-  .memory-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1;
-  }
-  .mem-card {
-    height: 75px; perspective: 400px; cursor: pointer;
-  }
-  .mem-card-inner {
-    position: relative; width: 100%; height: 100%;
-    transform-style: preserve-3d; transition: transform .4s;
-  }
-  .mem-card.flipped .mem-card-inner,
-  .mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
-  .mem-front, .mem-back {
-    position: absolute; inset: 0; backface-visibility: hidden;
-    border-radius: 8px; display: flex; align-items: center; justify-content: center;
-  }
-  .mem-front { background: #3d7a3a; border: 2px solid #4a9e6b; font-size: 1.5em; }
-  .mem-back  {
-    background: #1a4a2a; border: 2px solid #a8e063; font-size: 1.8em;
-    transform: rotateY(180deg);
-  }
-  .mem-card.matched .mem-back { background: #1a3a2a; border-color: #5cdb5c; opacity: .7; }
+.quiz-body { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.quiz-progress { color: #7ab87a; font-size: .85em; }
+.quiz-question { color: #e0f0d0; font-size: 1.05em; line-height: 1.5; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz-opt {
+  background: #2d5a27; border: 2px solid #4a9e6b; color: #c8e6a0;
+  padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: .9em;
+  text-align: left;
+}
+.quiz-opt:hover:not(:disabled) { background: #3d7a3a; }
+.quiz-opt.correct { background: #2a6a2a; border-color: #5cdb5c; color: #afffaf; }
+.quiz-opt.wrong   { background: #6a2a2a; border-color: #db5c5c; color: #ffafaf; }
+.quiz-opt:disabled { cursor: default; }
+.quiz-feedback { color: #a8e063; font-size: .9em; min-height: 1.4em; }
 
-  /* ── TROPHY ROOM ── */
-  #screen-trophy {
-    background: linear-gradient(160deg, #2a1a00, #1a1000);
-    display: flex; flex-direction: column; padding: 16px 20px; gap: 14px;
-  }
-  .trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; flex: 1; }
-  .trophy-item {
-    background: #2a1e0a; border: 2px solid #6a4a1a; border-radius: 10px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; padding: 14px; text-align: center;
-    transition: border-color .3s, background .3s;
-  }
-  .trophy-item.earned { border-color: #ffd700; background: #3a2a0a; }
-  .trophy-item .t-icon { font-size: 2.2em; filter: grayscale(1); transition: filter .3s; }
-  .trophy-item.earned .t-icon { filter: none; }
-  .trophy-item .t-name { color: #8a6a2a; font-size: .8em; font-weight: bold; }
-  .trophy-item.earned .t-name { color: #ffd700; }
-  .trophy-item .t-desc { color: #5a4a2a; font-size: .72em; line-height: 1.3; }
-  .trophy-item.earned .t-desc { color: #c8a840; }
-  .trophy-all-done {
-    color: #ffd700; text-align: center; font-size: 1.1em;
-    padding: 10px; display: none; animation: glow 1.5s ease-in-out infinite alternate;
-  }
-  @keyframes glow { from{text-shadow:0 0 5px #ffd700} to{text-shadow:0 0 20px #ffd700,0 0 40px #ff8c00} }
+.memory-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.memory-stats { display: flex; gap: 20px; color: #7ab87a; font-size: .85em; }
+.memory-stats span { color: #a8e063; font-weight: bold; }
+.memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1; }
+.mem-card { height: 75px; perspective: 400px; cursor: pointer; }
+.mem-card-inner {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform .4s;
+}
+.mem-card.flipped .mem-card-inner,
+.mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
+.mem-front, .mem-back {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+}
+.mem-front { background: #3d7a3a; border: 2px solid #4a9e6b; font-size: 1.5em; }
+.mem-back  { background: #1a4a2a; border: 2px solid #a8e063; font-size: 1.8em; transform: rotateY(180deg); }
+.mem-card.matched .mem-back { border-color: #5cdb5c; opacity: .7; }
 
-  /* ── HUD ── */
-  #hud {
-    width: 700px; display: flex; justify-content: space-between;
-    align-items: center; padding: 8px 4px; color: #7ab87a; font-size: .85em;
-  }
-  #hud .trophy-count { color: #ffd700; }
-  #controls-hint { color: #4a7a5a; font-size: .78em; margin-top: 4px; text-align: center; }
+#screen-trophy {
+  background: linear-gradient(160deg, #2a1a00, #1a1000);
+  display: flex; flex-direction: column; padding: 16px 20px; gap: 14px;
+}
+.trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; flex: 1; }
+.trophy-item {
+  background: #2a1e0a; border: 2px solid #6a4a1a; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 14px; text-align: center;
+}
+.trophy-item.earned { border-color: #ffd700; background: #3a2a0a; }
+.t-icon { font-size: 2.2em; filter: grayscale(1); }
+.trophy-item.earned .t-icon { filter: none; }
+.t-name { color: #8a6a2a; font-size: .8em; font-weight: bold; }
+.trophy-item.earned .t-name { color: #ffd700; }
+.t-desc { color: #5a4a2a; font-size: .72em; line-height: 1.3; }
+.trophy-item.earned .t-desc { color: #c8a840; }
+.trophy-all-done {
+  color: #ffd700; text-align: center; font-size: 1.1em; padding: 10px; display: none;
+}
+
+#hud {
+  width: 700px; display: none; justify-content: space-between;
+  align-items: center; padding: 8px 4px; color: #7ab87a; font-size: .85em;
+}
+#controls-hint { color: #4a7a5a; font-size: .78em; margin-top: 4px; text-align: center; display: none; }
 </style>
 </head>
 <body>
 
-<div id="hud" style="display:none">
-  <span>🦫 Capybara Explorer</span>
-  <span class="trophy-count">🏆 <span id="hud-trophies">0</span>/5</span>
+<div id="hud">
+  <span>&#129432; Capybara Explorer</span>
+  <span style="color:#ffd700">&#127942; <span id="hud-trophies">0</span>/5</span>
 </div>
 
 <div id="game-container">
 
-  <!-- TITLE -->
   <div id="screen-title" class="screen active">
-    <div class="capy-big">🦫</div>
+    <div class="capy-big">&#129432;</div>
     <h1>Capybara Explorer</h1>
     <p>Guide your capybara through the jungle lodge<br>and discover amazing facts!</p>
-    <button class="btn" onclick="startGame()">▶ Start Adventure</button>
+    <button class="btn" onclick="startGame()">&#9654; Start Adventure</button>
   </div>
 
-  <!-- HUB WORLD -->
   <div id="screen-hub" class="screen">
     <canvas id="hub-canvas" width="700" height="480"></canvas>
   </div>
 
-  <!-- FACTS ROOM -->
   <div id="screen-facts" class="screen room-screen">
     <div class="room-header">
-      <h2>📚 Facts Room</h2>
-      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+      <h2>&#128218; Facts Room</h2>
+      <button class="back-btn" onclick="exitRoom()">&#8592; Back to Hub</button>
     </div>
     <p style="color:#7ab87a;font-size:.82em">Click each card to flip it and learn a fact!</p>
     <div class="cards-grid" id="facts-grid"></div>
   </div>
 
-  <!-- QUIZ ROOM -->
   <div id="screen-quiz" class="screen room-screen">
     <div class="room-header">
-      <h2>❓ Quiz Room</h2>
-      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+      <h2>&#10067; Quiz Room</h2>
+      <button class="back-btn" onclick="exitRoom()">&#8592; Back to Hub</button>
     </div>
     <div class="quiz-body">
       <div class="quiz-progress" id="quiz-progress">Question 1 of 5</div>
@@ -229,11 +200,10 @@
     </div>
   </div>
 
-  <!-- MEMORY ROOM -->
   <div id="screen-memory" class="screen room-screen">
     <div class="room-header">
-      <h2>🎴 Memory Room</h2>
-      <button class="back-btn" onclick="exitRoom()">← Back to Hub</button>
+      <h2>&#127924; Memory Room</h2>
+      <button class="back-btn" onclick="exitRoom()">&#8592; Back to Hub</button>
     </div>
     <div class="memory-body">
       <div class="memory-stats">
@@ -244,414 +214,413 @@
     </div>
   </div>
 
-  <!-- TROPHY ROOM -->
   <div id="screen-trophy" class="screen">
     <div class="room-header" style="border-bottom:2px solid #6a4a1a;padding-bottom:8px">
-      <h2 style="color:#ffd700">🏆 Trophy Room</h2>
-      <button class="back-btn" style="border-color:#6a4a1a;color:#c8a840" onclick="exitRoom()">← Back to Hub</button>
+      <h2 style="color:#ffd700">&#127942; Trophy Room</h2>
+      <button class="back-btn" style="border-color:#6a4a1a;color:#c8a840" onclick="exitRoom()">&#8592; Back to Hub</button>
     </div>
     <div class="trophy-grid" id="trophy-grid"></div>
-    <div class="trophy-all-done" id="trophy-all-done">
-      🌟 You're a true Capybara Expert! 🌟
-    </div>
+    <div class="trophy-all-done" id="trophy-all-done">&#11088; You are a true Capybara Expert! &#11088;</div>
   </div>
 
 </div>
 
-<div id="controls-hint" style="display:none">Arrow keys or WASD to move &nbsp;|&nbsp; Walk into a door to enter a room</div>
+<div id="controls-hint">Arrow keys or WASD to move &nbsp;|&nbsp; Walk into a door to enter a room</div>
 
 <script>
-// ═══════════════════════════════════════════════════════════
-//  DATA
-// ═══════════════════════════════════════════════════════════
-const FACTS = [
-  { emoji:'🏊', text:'Capybaras are the world\'s largest rodents — they can weigh up to 65 kg!' },
-  { emoji:'💧', text:'They are semi-aquatic and can hold their breath underwater for up to 5 minutes.' },
-  { emoji:'🌿', text:'Capybaras are herbivores. They eat grasses, aquatic plants, fruits and tree bark.' },
-  { emoji:'👨‍👩‍👧‍👦', text:'They live in groups of 10–20 animals, always near water.' },
-  { emoji:'🦷', text:'Their teeth never stop growing. Gnawing on plants keeps them worn down.' },
-  { emoji:'🐾', text:'Capybaras have slightly webbed feet — great for swimming and walking on mud.' },
-  { emoji:'😌', text:'Almost every animal gets along with capybaras. They\'re nature\'s social butterfly!' },
-  { emoji:'🌎', text:'They are native to South America, from Panama to Argentina.' },
-  { emoji:'🔊', text:'Capybaras communicate with clicks, whistles, barks and purrs.' },
+var FACTS = [
+  { emoji:'&#128298;', text:'Capybaras are the world\'s largest rodents - they can weigh up to 65 kg!' },
+  { emoji:'&#128167;', text:'They are semi-aquatic and can hold their breath underwater for up to 5 minutes.' },
+  { emoji:'&#127807;', text:'Capybaras are herbivores. They eat grasses, aquatic plants, fruits and tree bark.' },
+  { emoji:'&#128106;', text:'They live in groups of 10 to 20 animals, always near water.' },
+  { emoji:'&#129461;', text:'Their teeth never stop growing. Gnawing on plants keeps them worn down.' },
+  { emoji:'&#128062;', text:'Capybaras have slightly webbed feet, great for swimming and walking on mud.' },
+  { emoji:'&#128522;', text:'Almost every animal gets along with capybaras. They are nature\'s most chill friend!' },
+  { emoji:'&#127757;', text:'They are native to South America, from Panama to Argentina.' },
+  { emoji:'&#128266;', text:'Capybaras communicate with clicks, whistles, barks and purrs.' }
 ];
 
-const QUIZ_QUESTIONS = [
+var QUIZ = [
   { q:'How much can a fully-grown capybara weigh?', opts:['Up to 15 kg','Up to 65 kg','Up to 120 kg','Up to 35 kg'], ans:1 },
   { q:'What type of animal is a capybara?', opts:['Marsupial','Reptile','Rodent','Amphibian'], ans:2 },
   { q:'How long can a capybara hold its breath?', opts:['30 seconds','2 minutes','5 minutes','10 minutes'], ans:2 },
   { q:'Where are capybaras originally from?', opts:['Central Africa','Southeast Asia','South America','Southern Europe'], ans:2 },
-  { q:'What do capybaras eat?', opts:['Fish and insects','Grasses and plants','Small mammals','Seeds only'], ans:1 },
+  { q:'What do capybaras eat?', opts:['Fish and insects','Grasses and plants','Small mammals','Seeds only'], ans:1 }
 ];
 
-const MEMORY_EMOJIS = ['🦫','🌿','💧','🌺','🐟','🌳','🦜','🍉'];
-
-const TROPHIES = [
-  { id:'facts',   icon:'📚', name:'Fact Finder',    desc:'Flip all fact cards' },
-  { id:'quiz',    icon:'🎓', name:'Quiz Whiz',       desc:'Complete the quiz' },
-  { id:'perfect', icon:'⭐', name:'Perfect Score',   desc:'Get 5/5 on the quiz' },
-  { id:'memory',  icon:'🧠', name:'Memory Master',   desc:'Complete the memory game' },
-  { id:'explorer',icon:'🗺️', name:'True Explorer',  desc:'Earn all other trophies' },
+var MEM_EMOJIS = [
+  '&#129432;','&#127807;','&#128167;','&#127818;',
+  '&#128031;','&#127795;','&#129413;','&#127817;'
 ];
 
-// ═══════════════════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════════════════
-const state = {
+var TROPHIES = [
+  { id:'facts',    icon:'&#128218;', name:'Fact Finder',   desc:'Flip all fact cards' },
+  { id:'quiz',     icon:'&#127891;', name:'Quiz Whiz',      desc:'Complete the quiz' },
+  { id:'perfect',  icon:'&#11088;',  name:'Perfect Score',  desc:'Get 5/5 on the quiz' },
+  { id:'memory',   icon:'&#129504;', name:'Memory Master',  desc:'Complete the memory game' },
+  { id:'explorer', icon:'&#128506;', name:'True Explorer',  desc:'Earn all other trophies' }
+];
+
+var state = {
   screen: 'title',
-  earned: new Set(),
-  factsFlipped: new Set(),
+  earned: {},
+  factsFlipped: {},
+  factsCount: 0,
   quizIdx: 0,
   quizScore: 0,
   quizDone: false,
   memMoves: 0,
   memPairs: 0,
-  memDone: false,
   memFlipped: [],
-  memLocked: false,
+  memLocked: false
 };
 
-// ═══════════════════════════════════════════════════════════
-//  SCREEN MANAGEMENT
-// ═══════════════════════════════════════════════════════════
 function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  var all = document.querySelectorAll('.screen');
+  for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
   document.getElementById('screen-' + id).classList.add('active');
   state.screen = id;
-  const inHub = id === 'hub';
+  var inHub = (id === 'hub');
   document.getElementById('hud').style.display = inHub ? 'flex' : 'none';
   document.getElementById('controls-hint').style.display = inHub ? 'block' : 'none';
 }
 
 function exitRoom() {
   showScreen('hub');
-  updateTrophyHud();
+  updateHud();
   hubLoop();
 }
 
-function updateTrophyHud() {
-  document.getElementById('hud-trophies').textContent = state.earned.size;
+function updateHud() {
+  var n = 0;
+  for (var k in state.earned) { if (state.earned[k]) n++; }
+  document.getElementById('hud-trophies').textContent = n;
 }
 
-// ═══════════════════════════════════════════════════════════
-//  HUB WORLD
-// ═══════════════════════════════════════════════════════════
-const ROOMS = [
-  { x:120, y:80,  w:120, h:90, label:'📚 Facts',  screen:'facts',  color:'#2d5a27', door:'#4a9e6b' },
-  { x:460, y:80,  w:120, h:90, label:'❓ Quiz',   screen:'quiz',   color:'#2a3d5a', door:'#4a7abe' },
-  { x:120, y:310, w:120, h:90, label:'🎴 Memory', screen:'memory', color:'#3a2a5a', door:'#7a5ab8' },
-  { x:460, y:310, w:120, h:90, label:'🏆 Trophy', screen:'trophy', color:'#3a2a0a', door:'#c8a840' },
+function awardTrophy(id) {
+  state.earned[id] = true;
+  if (state.earned.facts && state.earned.quiz && state.earned.memory) {
+    state.earned.explorer = true;
+  }
+  updateHud();
+}
+
+/* ===== HUB WORLD ===== */
+var ROOMS = [
+  { x:100, y:60,  w:130, h:100, label:'Facts Room',  screen:'facts',  col:'#2d5a27', door:'#4a9e6b' },
+  { x:470, y:60,  w:130, h:100, label:'Quiz Room',   screen:'quiz',   col:'#2a3d5a', door:'#4a7abe' },
+  { x:100, y:300, w:130, h:100, label:'Memory Room', screen:'memory', col:'#3a2a5a', door:'#7a5ab8' },
+  { x:470, y:300, w:130, h:100, label:'Trophy Room', screen:'trophy', col:'#3a2a0a', door:'#c8a840' }
 ];
 
-const player = { x:350, y:240, w:32, h:32, vx:0, vy:0, dir:0, step:0 };
-const SPEED = 3;
-const keys = {};
-let animFrame = null;
-let frameCount = 0;
+var player = { x:350, y:240, dir:0 };
+var keys = {};
+var animId = null;
+var tick = 0;
 
-document.addEventListener('keydown', e => { keys[e.key] = true; });
-document.addEventListener('keyup',   e => { keys[e.key] = false; });
+document.addEventListener('keydown', function(e) {
+  keys[e.key] = true;
+  var nav = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  if (nav.indexOf(e.key) !== -1) e.preventDefault();
+});
+document.addEventListener('keyup', function(e) { keys[e.key] = false; });
 
 function hubLoop() {
-  if (state.screen !== 'hub') return;
-  cancelAnimationFrame(animFrame);
-  animFrame = requestAnimationFrame(hubTick);
+  if (animId) cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(hubTick);
 }
 
 function hubTick() {
   if (state.screen !== 'hub') return;
-  frameCount++;
+  tick++;
 
-  const canvas = document.getElementById('hub-canvas');
-  const ctx = canvas.getContext('2d');
+  var spd = 3;
+  var nx = player.x;
+  var ny = player.y;
+  var moving = false;
 
-  // Movement
-  player.vx = 0; player.vy = 0;
-  if (keys['ArrowLeft']  || keys['a'] || keys['A']) { player.vx = -SPEED; player.dir = 2; }
-  if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx =  SPEED; player.dir = 0; }
-  if (keys['ArrowUp']    || keys['w'] || keys['W']) { player.vy = -SPEED; player.dir = 3; }
-  if (keys['ArrowDown']  || keys['s'] || keys['S']) { player.vy =  SPEED; player.dir = 1; }
+  if (keys['ArrowLeft']  || keys['a'] || keys['A']) { nx -= spd; player.dir = 2; moving = true; }
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) { nx += spd; player.dir = 0; moving = true; }
+  if (keys['ArrowUp']    || keys['w'] || keys['W']) { ny -= spd; player.dir = 3; moving = true; }
+  if (keys['ArrowDown']  || keys['s'] || keys['S']) { ny += spd; player.dir = 1; moving = true; }
 
-  if (player.vx !== 0 || player.vy !== 0) player.step = frameCount;
+  nx = Math.max(16, Math.min(684, nx));
+  ny = Math.max(16, Math.min(464, ny));
 
-  const nx = Math.max(16, Math.min(700-16, player.x + player.vx));
-  const ny = Math.max(16, Math.min(480-16, player.y + player.vy));
-
-  // Simple AABB collision with room walls (not doors)
-  let blocked = false;
-  for (const room of ROOMS) {
-    const doorY = room.y + room.h - 14;
-    const doorX = room.x + room.w/2 - 14;
-    const inDoorX = nx+8 > doorX && nx-8 < doorX+28;
-    const inDoorY = ny+16 > doorY && ny-16 < doorY+14;
-    if (inDoorX && inDoorY) { /* entering door zone */ continue; }
-    if (nx+12 > room.x && nx-12 < room.x+room.w &&
-        ny+16 > room.y && ny-16 < room.y+room.h) {
-      blocked = true; break;
+  var blocked = false;
+  for (var i = 0; i < ROOMS.length; i++) {
+    var r = ROOMS[i];
+    var doorCx = r.x + r.w / 2;
+    var doorY  = r.y + r.h - 20;
+    var nearDoor = (Math.abs(nx - doorCx) < 24) && (Math.abs(ny - doorY) < 20);
+    if (!nearDoor) {
+      if (nx + 14 > r.x && nx - 14 < r.x + r.w &&
+          ny + 18 > r.y && ny - 18 < r.y + r.h) {
+        blocked = true;
+        break;
+      }
     }
   }
-  if (!blocked) { player.x = nx; player.y = ny; }
 
-  // Check door entry
-  for (const room of ROOMS) {
-    const doorCx = room.x + room.w/2;
-    const doorY  = room.y + room.h - 7;
-    if (Math.abs(player.x - doorCx) < 22 && Math.abs(player.y - doorY) < 20) {
-      enterRoom(room.screen);
+  if (!blocked) {
+    player.x = nx;
+    player.y = ny;
+  }
+
+  for (var j = 0; j < ROOMS.length; j++) {
+    var rm = ROOMS[j];
+    var dcx = rm.x + rm.w / 2;
+    var dcy = rm.y + rm.h - 10;
+    if (Math.abs(player.x - dcx) < 20 && Math.abs(player.y - dcy) < 16) {
+      enterRoom(rm.screen);
       return;
     }
   }
 
-  drawHub(ctx);
-  animFrame = requestAnimationFrame(hubTick);
+  var canvas = document.getElementById('hub-canvas');
+  var ctx = canvas.getContext('2d');
+  drawHub(ctx, moving);
+  animId = requestAnimationFrame(hubTick);
 }
 
-function drawHub(ctx) {
-  const W = 700, H = 480;
-
-  // Ground
+function drawHub(ctx, moving) {
+  var W = 700, H = 480;
   ctx.fillStyle = '#2d5016';
   ctx.fillRect(0, 0, W, H);
 
-  // Grass texture dots
   ctx.fillStyle = '#355c1c';
-  for (let i = 0; i < 200; i++) {
-    const gx = (i * 137.5) % W;
-    const gy = (i * 89.3)  % H;
-    ctx.fillRect(gx, gy, 2, 2);
+  for (var i = 0; i < 180; i++) {
+    ctx.fillRect((i * 137) % W, (i * 89) % H, 2, 2);
   }
 
-  // Path between rooms
-  ctx.fillStyle = '#5a7a3a';
-  ctx.fillRect(230, 180, 240, 120);  // center cross
-  ctx.fillRect(100, 220, 500, 40);
-  ctx.fillRect(330, 100, 40, 280);
+  ctx.fillStyle = '#4a6a28';
+  ctx.fillRect(220, 170, 260, 140);
+  ctx.fillRect(80,  210, 540, 60);
+  ctx.fillRect(320,  80,  60, 320);
 
-  // Decorative trees
-  const trees = [[60,150],[640,150],[60,360],[640,360],[350,50],[350,430]];
-  for (const [tx,ty] of trees) {
-    ctx.fillStyle = '#2d5016';
-    ctx.fillRect(tx-6, ty+10, 12, 20);
-    ctx.fillStyle = '#3a7a20';
-    ctx.beginPath(); ctx.arc(tx, ty, 18, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#4a9a28';
-    ctx.beginPath(); ctx.arc(tx-4, ty-4, 12, 0, Math.PI*2); ctx.fill();
+  var trees = [[55,170],[645,170],[55,360],[645,360]];
+  for (var t = 0; t < trees.length; t++) {
+    var tx = trees[t][0], ty = trees[t][1];
+    ctx.fillStyle = '#3a5a1a';
+    ctx.fillRect(tx - 5, ty + 8, 10, 18);
+    ctx.fillStyle = '#4a8a22';
+    ctx.beginPath(); ctx.arc(tx, ty, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5aaa2a';
+    ctx.beginPath(); ctx.arc(tx - 4, ty - 5, 10, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Rooms
-  for (const room of ROOMS) {
-    // Building
-    ctx.fillStyle = room.color;
-    ctx.strokeStyle = room.door;
+  for (var ri = 0; ri < ROOMS.length; ri++) {
+    var r = ROOMS[ri];
+
+    ctx.fillStyle = r.col;
+    ctx.strokeStyle = r.door;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(room.x, room.y, room.w, room.h - 20, 8);
+    ctx.rect(r.x, r.y, r.w, r.h - 20);
     ctx.fill(); ctx.stroke();
 
-    // Roof
-    ctx.fillStyle = room.door;
+    ctx.fillStyle = r.door;
     ctx.beginPath();
-    ctx.moveTo(room.x - 8, room.y + 8);
-    ctx.lineTo(room.x + room.w/2, room.y - 18);
-    ctx.lineTo(room.x + room.w + 8, room.y + 8);
+    ctx.moveTo(r.x - 6, r.y + 6);
+    ctx.lineTo(r.x + r.w / 2, r.y - 16);
+    ctx.lineTo(r.x + r.w + 6, r.y + 6);
     ctx.closePath(); ctx.fill();
 
-    // Door
-    ctx.fillStyle = '#1a0e00';
-    const dw = 28, dh = 36;
-    const dx = room.x + room.w/2 - dw/2;
-    const dy = room.y + room.h - dh - 20;
+    var dw = 30, dh = 36;
+    var dx = r.x + r.w / 2 - dw / 2;
+    var dy = r.y + r.h - dh - 20;
+    ctx.fillStyle = '#0d0800';
     ctx.fillRect(dx, dy, dw, dh);
-    ctx.strokeStyle = room.door;
+    ctx.strokeStyle = r.door;
     ctx.lineWidth = 2;
     ctx.strokeRect(dx, dy, dw, dh);
 
-    // Door knob
-    ctx.fillStyle = room.door;
+    ctx.fillStyle = r.door;
     ctx.beginPath();
-    ctx.arc(dx + dw - 6, dy + dh/2, 3, 0, Math.PI*2); ctx.fill();
+    ctx.arc(dx + dw - 7, dy + dh / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Label
-    ctx.fillStyle = '#e0f0d0';
-    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillStyle = '#d0e8c0';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(room.label, room.x + room.w/2, room.y + room.h + 12);
+    ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h + 14);
 
-    // Trophy indicator
-    if (room.screen === 'trophy') {
-      ctx.fillStyle = state.earned.size === 4 ? '#ffd700' : '#5a4a2a';
-    } else {
-      const id = room.screen === 'facts' ? 'facts' : room.screen === 'quiz' ? 'quiz' : 'memory';
-      ctx.fillStyle = state.earned.has(id) ? '#5cdb5c' : '#4a4a4a';
-    }
+    var tId = (r.screen === 'facts') ? 'facts' :
+              (r.screen === 'quiz')  ? 'quiz'  :
+              (r.screen === 'memory') ? 'memory' : 'explorer';
+    ctx.fillStyle = state.earned[tId] ? '#5cdb5c' : '#444444';
     ctx.beginPath();
-    ctx.arc(room.x + room.w - 12, room.y + 12, 7, 0, Math.PI*2); ctx.fill();
+    ctx.arc(r.x + r.w - 10, r.y + 10, 7, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Player capybara
-  drawCapybara(ctx, player.x, player.y, player.dir, frameCount - player.step < 10);
+  drawCapybara(ctx, player.x, player.y, player.dir, moving);
 }
 
-function drawCapybara(ctx, x, y, dir, walking) {
-  const bob = walking ? Math.sin(frameCount * 0.25) * 3 : 0;
+function drawCapybara(ctx, x, y, dir, moving) {
+  var bob = moving ? Math.sin(tick * 0.3) * 3 : 0;
   ctx.save();
   ctx.translate(x, y + bob);
-  if (dir === 2) ctx.scale(-1, 1); // flip for left
+  if (dir === 2) ctx.scale(-1, 1);
 
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath(); ctx.ellipse(0, 16, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 17, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Body
   ctx.fillStyle = '#c8a862';
-  ctx.beginPath(); ctx.ellipse(0, 4, 14, 10, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 4, 14, 10, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Head
   ctx.fillStyle = '#d4b472';
-  ctx.beginPath(); ctx.ellipse(12, -4, 9, 7, 0.3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12, -4, 9, 7, 0.3, 0, Math.PI * 2); ctx.fill();
 
-  // Nose
   ctx.fillStyle = '#8a6a30';
-  ctx.beginPath(); ctx.ellipse(19, -3, 4, 3, 0.1, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(19, -3, 4, 3, 0.1, 0, Math.PI * 2); ctx.fill();
 
-  // Eye
-  ctx.fillStyle = '#1a1a1a';
-  ctx.beginPath(); ctx.arc(14, -7, 2.5, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = 'white';
-  ctx.beginPath(); ctx.arc(15, -8, 1, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#111111';
+  ctx.beginPath(); ctx.arc(14, -7, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(15, -8, 1, 0, Math.PI * 2); ctx.fill();
 
-  // Ear
   ctx.fillStyle = '#b8944a';
-  ctx.beginPath(); ctx.ellipse(8, -10, 4, 3, -0.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8, -10, 4, 3, -0.5, 0, Math.PI * 2); ctx.fill();
 
-  // Legs
-  const legOff = walking ? Math.sin(frameCount * 0.3) * 4 : 0;
+  var l = moving ? Math.sin(tick * 0.35) * 4 : 0;
   ctx.fillStyle = '#b8944a';
-  ctx.fillRect(-10, 10, 7, 8 + legOff);
-  ctx.fillRect(-1,  10, 7, 8 - legOff);
-  ctx.fillRect(4,   10, 7, 8 + legOff * .7);
+  ctx.fillRect(-10, 10, 7, 9 + l);
+  ctx.fillRect(-1,  10, 7, 9 - l);
+  ctx.fillRect( 4,  10, 6, 9 + l * 0.6);
 
   ctx.restore();
 }
 
-// ═══════════════════════════════════════════════════════════
-//  ROOM ENTRY
-// ═══════════════════════════════════════════════════════════
+/* ===== ROOMS ===== */
 function enterRoom(screen) {
-  cancelAnimationFrame(animFrame);
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
   showScreen(screen);
-
   if (screen === 'facts')  initFacts();
   if (screen === 'quiz')   initQuiz();
   if (screen === 'memory') initMemory();
   if (screen === 'trophy') initTrophy();
 }
 
-// ═══════════════════════════════════════════════════════════
-//  FACTS ROOM
-// ═══════════════════════════════════════════════════════════
 function initFacts() {
-  const grid = document.getElementById('facts-grid');
+  var grid = document.getElementById('facts-grid');
   grid.innerHTML = '';
-  FACTS.forEach((f, i) => {
-    const card = document.createElement('div');
-    card.className = 'fact-card' + (state.factsFlipped.has(i) ? ' flipped' : '');
-    card.innerHTML = `
-      <div class="fact-card-inner">
-        <div class="fact-front">${f.emoji}<span>Tap to flip!</span></div>
-        <div class="fact-back">${f.text}</div>
-      </div>`;
-    card.addEventListener('click', () => {
-      card.classList.toggle('flipped');
-      state.factsFlipped.add(i);
-      if (state.factsFlipped.size === FACTS.length) awardTrophy('facts');
-    });
-    grid.appendChild(card);
-  });
+  for (var i = 0; i < FACTS.length; i++) {
+    (function(idx) {
+      var f = FACTS[idx];
+      var card = document.createElement('div');
+      card.className = 'fact-card' + (state.factsFlipped[idx] ? ' flipped' : '');
+      card.innerHTML =
+        '<div class="fact-card-inner">' +
+          '<div class="fact-front">' + f.emoji + '<span>Tap to flip!</span></div>' +
+          '<div class="fact-back">' + f.text + '</div>' +
+        '</div>';
+      card.addEventListener('click', function() {
+        card.classList.toggle('flipped');
+        if (!state.factsFlipped[idx]) {
+          state.factsFlipped[idx] = true;
+          state.factsCount++;
+          if (state.factsCount >= FACTS.length) awardTrophy('facts');
+        }
+      });
+      grid.appendChild(card);
+    })(i);
+  }
 }
 
-// ═══════════════════════════════════════════════════════════
-//  QUIZ ROOM
-// ═══════════════════════════════════════════════════════════
 function initQuiz() {
   if (state.quizDone) { showQuizResults(); return; }
-  state.quizIdx = 0; state.quizScore = 0;
+  state.quizIdx = 0;
+  state.quizScore = 0;
   renderQuestion();
 }
 
 function renderQuestion() {
-  const q = QUIZ_QUESTIONS[state.quizIdx];
+  var q = QUIZ[state.quizIdx];
   document.getElementById('quiz-progress').textContent =
-    `Question ${state.quizIdx + 1} of ${QUIZ_QUESTIONS.length}`;
+    'Question ' + (state.quizIdx + 1) + ' of ' + QUIZ.length;
   document.getElementById('quiz-question').textContent = q.q;
   document.getElementById('quiz-feedback').textContent = '';
-  const optsEl = document.getElementById('quiz-options');
+  var optsEl = document.getElementById('quiz-options');
   optsEl.innerHTML = '';
-  q.opts.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'quiz-opt';
-    btn.textContent = opt;
-    btn.addEventListener('click', () => answerQuiz(i));
-    optsEl.appendChild(btn);
-  });
+  for (var i = 0; i < q.opts.length; i++) {
+    (function(idx) {
+      var btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = q.opts[idx];
+      btn.addEventListener('click', function() { answerQuiz(idx); });
+      optsEl.appendChild(btn);
+    })(i);
+  }
 }
 
 function answerQuiz(chosen) {
-  const q = QUIZ_QUESTIONS[state.quizIdx];
-  const btns = document.querySelectorAll('.quiz-opt');
-  btns.forEach(b => b.disabled = true);
+  var q = QUIZ[state.quizIdx];
+  var btns = document.querySelectorAll('.quiz-opt');
+  for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
   btns[q.ans].classList.add('correct');
   if (chosen === q.ans) {
     state.quizScore++;
-    document.getElementById('quiz-feedback').textContent = '✅ Correct!';
+    document.getElementById('quiz-feedback').textContent = 'Correct!';
   } else {
     btns[chosen].classList.add('wrong');
-    document.getElementById('quiz-feedback').textContent = '❌ Not quite — the green one was right!';
+    document.getElementById('quiz-feedback').textContent = 'Not quite - the green answer was right!';
   }
-  setTimeout(() => {
+  setTimeout(function() {
     state.quizIdx++;
-    if (state.quizIdx < QUIZ_QUESTIONS.length) { renderQuestion(); }
-    else { state.quizDone = true; showQuizResults(); awardTrophy('quiz'); if (state.quizScore === QUIZ_QUESTIONS.length) awardTrophy('perfect'); }
+    if (state.quizIdx < QUIZ.length) {
+      renderQuestion();
+    } else {
+      state.quizDone = true;
+      awardTrophy('quiz');
+      if (state.quizScore === QUIZ.length) awardTrophy('perfect');
+      showQuizResults();
+    }
   }, 1200);
 }
 
 function showQuizResults() {
   document.getElementById('quiz-progress').textContent = 'Quiz Complete!';
-  document.getElementById('quiz-question').textContent =
-    `You scored ${state.quizScore} out of ${QUIZ_QUESTIONS.length}! ${state.quizScore === 5 ? '🌟 Perfect!' : state.quizScore >= 3 ? '👍 Great job!' : '🦫 Keep exploring!'}`;
-  document.getElementById('quiz-options').innerHTML = `
-    <button class="btn secondary" onclick="state.quizDone=false;initQuiz()">Retry Quiz</button>`;
+  var msg = state.quizScore === 5 ? 'Perfect score! You are a true capybara expert!' :
+            state.quizScore >= 3 ? 'You scored ' + state.quizScore + '/5. Great job!' :
+                                   'You scored ' + state.quizScore + '/5. Keep exploring!';
+  document.getElementById('quiz-question').textContent = msg;
+  document.getElementById('quiz-options').innerHTML =
+    '<button class="btn secondary" onclick="state.quizDone=false;initQuiz()">Retry Quiz</button>';
   document.getElementById('quiz-feedback').textContent = '';
 }
 
-// ═══════════════════════════════════════════════════════════
-//  MEMORY ROOM
-// ═══════════════════════════════════════════════════════════
 function initMemory() {
-  if (state.memDone) { /* allow replay */ }
-  state.memMoves = 0; state.memPairs = 0; state.memFlipped = []; state.memLocked = false;
+  state.memMoves = 0;
+  state.memPairs = 0;
+  state.memFlipped = [];
+  state.memLocked = false;
   document.getElementById('mem-moves').textContent = '0';
   document.getElementById('mem-pairs').textContent = '0';
 
-  const cards = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS]
-    .map((e, i) => ({ e, id: i }))
-    .sort(() => Math.random() - 0.5);
+  var cards = [];
+  for (var i = 0; i < MEM_EMOJIS.length; i++) {
+    cards.push({ e: MEM_EMOJIS[i], id: i });
+    cards.push({ e: MEM_EMOJIS[i], id: i });
+  }
+  cards.sort(function() { return Math.random() - 0.5; });
 
-  const grid = document.getElementById('memory-grid');
+  var grid = document.getElementById('memory-grid');
   grid.innerHTML = '';
-  cards.forEach((card, idx) => {
-    const el = document.createElement('div');
-    el.className = 'mem-card';
-    el.dataset.emoji = card.e;
-    el.dataset.idx = idx;
-    el.innerHTML = `
-      <div class="mem-card-inner">
-        <div class="mem-front">🌿</div>
-        <div class="mem-back">${card.e}</div>
-      </div>`;
-    el.addEventListener('click', () => flipMemCard(el));
-    grid.appendChild(el);
-  });
+  for (var ci = 0; ci < cards.length; ci++) {
+    (function(card) {
+      var el = document.createElement('div');
+      el.className = 'mem-card';
+      el.dataset.pair = String(card.id);
+      el.innerHTML =
+        '<div class="mem-card-inner">' +
+          '<div class="mem-front">&#127807;</div>' +
+          '<div class="mem-back">' + card.e + '</div>' +
+        '</div>';
+      el.addEventListener('click', function() { flipMemCard(el); });
+      grid.appendChild(el);
+    })(cards[ci]);
+  }
 }
 
 function flipMemCard(el) {
@@ -663,56 +632,48 @@ function flipMemCard(el) {
     state.memMoves++;
     document.getElementById('mem-moves').textContent = state.memMoves;
     state.memLocked = true;
-    const [a, b] = state.memFlipped;
-    if (a.dataset.emoji === b.dataset.emoji) {
-      a.classList.add('matched'); b.classList.add('matched');
+    var a = state.memFlipped[0];
+    var b = state.memFlipped[1];
+    if (a.dataset.pair === b.dataset.pair) {
+      a.classList.add('matched');
+      b.classList.add('matched');
       state.memPairs++;
       document.getElementById('mem-pairs').textContent = state.memPairs;
-      state.memFlipped = []; state.memLocked = false;
-      if (state.memPairs === 8) { state.memDone = true; awardTrophy('memory'); }
+      state.memFlipped = [];
+      state.memLocked = false;
+      if (state.memPairs === 8) { awardTrophy('memory'); }
     } else {
-      setTimeout(() => {
-        a.classList.remove('flipped'); b.classList.remove('flipped');
-        state.memFlipped = []; state.memLocked = false;
+      setTimeout(function() {
+        a.classList.remove('flipped');
+        b.classList.remove('flipped');
+        state.memFlipped = [];
+        state.memLocked = false;
       }, 900);
     }
   }
 }
 
-// ═══════════════════════════════════════════════════════════
-//  TROPHY ROOM
-// ═══════════════════════════════════════════════════════════
-function awardTrophy(id) {
-  state.earned.add(id);
-  if (state.earned.has('facts') && state.earned.has('quiz') && state.earned.has('memory')) {
-    state.earned.add('explorer');
-  }
-  updateTrophyHud();
-}
-
 function initTrophy() {
-  const grid = document.getElementById('trophy-grid');
+  var grid = document.getElementById('trophy-grid');
   grid.innerHTML = '';
-  TROPHIES.forEach(t => {
-    const div = document.createElement('div');
-    div.className = 'trophy-item' + (state.earned.has(t.id) ? ' earned' : '');
-    div.innerHTML = `<div class="t-icon">${t.icon}</div>
-      <div class="t-name">${t.name}</div>
-      <div class="t-desc">${t.desc}</div>`;
+  for (var i = 0; i < TROPHIES.length; i++) {
+    var t = TROPHIES[i];
+    var div = document.createElement('div');
+    div.className = 'trophy-item' + (state.earned[t.id] ? ' earned' : '');
+    div.innerHTML =
+      '<div class="t-icon">' + t.icon + '</div>' +
+      '<div class="t-name">' + t.name + '</div>' +
+      '<div class="t-desc">' + t.desc + '</div>';
     grid.appendChild(div);
-  });
-  const allDone = document.getElementById('trophy-all-done');
-  allDone.style.display = state.earned.has('explorer') ? 'block' : 'none';
+  }
+  document.getElementById('trophy-all-done').style.display =
+    state.earned.explorer ? 'block' : 'none';
 }
 
-// ═══════════════════════════════════════════════════════════
-//  START
-// ═══════════════════════════════════════════════════════════
 function startGame() {
-  player.x = 350; player.y = 240;
+  player.x = 350;
+  player.y = 240;
   showScreen('hub');
-  document.getElementById('hud').style.display = 'flex';
-  document.getElementById('controls-hint').style.display = 'block';
   hubLoop();
 }
 </script>
